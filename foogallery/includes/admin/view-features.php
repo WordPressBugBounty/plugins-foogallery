@@ -9,6 +9,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * @return FooGallery_Plugin The plugin instance.
  */
+// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by FooGallery_Admin_Menu::foogallery_features(); this variable is local to the rendering function, not a new global.
 $instance = FooGallery_Plugin::get_instance();
 
 /**
@@ -16,6 +17,7 @@ $instance = FooGallery_Plugin::get_instance();
  *
  * @var FooGallery_Extensions_API $api The Extensions API instance.
  */
+// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by FooGallery_Admin_Menu::foogallery_features(); this variable is local to the rendering function, not a new global.
 $api = new FooGallery_Extensions_API();
 
 /**
@@ -23,6 +25,7 @@ $api = new FooGallery_Extensions_API();
  *
  * @var string $status_filter The selected status filter.
  */
+// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound,WordPress.Security.NonceVerification.Recommended -- Included by FooGallery_Admin_Menu::foogallery_features(); this variable is local to the rendering function, not a new global. Read-only feature-list filtering, sorting or form display; extension changes are handled separately with nonce and capability checks.
 $status_filter = isset( $_GET['status'] ) ? sanitize_text_field( $_GET['status'] ) : 'all';
 
 
@@ -31,6 +34,7 @@ $status_filter = isset( $_GET['status'] ) ? sanitize_text_field( $_GET['status']
  *
  * @var array $extensions An array of extensions data.
  */
+// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by FooGallery_Admin_Menu::foogallery_features(); this variable is local to the rendering function, not a new global.
 $extensions = $api->get_all_for_view();
 
 /**
@@ -38,6 +42,7 @@ $extensions = $api->get_all_for_view();
  *
  * @var bool $has_errors True if there are errors; otherwise, false.
  */
+// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by FooGallery_Admin_Menu::foogallery_features(); this variable is local to the rendering function, not a new global.
 $has_errors = false;
 
 /**
@@ -45,6 +50,7 @@ $has_errors = false;
  *
  * @var string $show_message Flag to indicate if a message should be shown.
  */
+// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by FooGallery_Admin_Menu::foogallery_features(); this variable is local to the rendering function, not a new global.
 $show_message = safe_get_from_request( 'show_message' );
 
 if ( 'yes' === $show_message ) {
@@ -53,9 +59,11 @@ if ( 'yes' === $show_message ) {
 	 *
 	 * @var array|null $result The result retrieved from a transient key or null if not found.
 	 */
+	// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by FooGallery_Admin_Menu::foogallery_features(); this variable is local to the rendering function, not a new global.
 	$result = get_transient( FOOGALLERY_EXTENSIONS_MESSAGE_TRANSIENT_KEY );
 
 	if ( $result === false ) {
+		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by FooGallery_Admin_Menu::foogallery_features(); this variable is local to the rendering function, not a new global.
 		$result = null;
 	}
 }
@@ -65,6 +73,7 @@ if ( 'yes' === $show_message ) {
  *
  * @var int $total_count The total count of extensions.
  */
+// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by FooGallery_Admin_Menu::foogallery_features(); this variable is local to the rendering function, not a new global.
 $total_count = count( $extensions );
 
 /**
@@ -72,6 +81,7 @@ $total_count = count( $extensions );
  *
  * @var int $active_count The count of active extensions.
  */
+// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by FooGallery_Admin_Menu::foogallery_features(); this variable is local to the rendering function, not a new global.
 $active_count = count( array_filter( $extensions, function ( $extension ) {
 	return isset( $extension['is_active'] ) && $extension['is_active'];
 } ) );
@@ -81,6 +91,7 @@ $active_count = count( array_filter( $extensions, function ( $extension ) {
  *
  * @var int $inactive_count The count of inactive extensions.
  */
+// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by FooGallery_Admin_Menu::foogallery_features(); this variable is local to the rendering function, not a new global.
 $inactive_count = count( array_filter( $extensions, function ( $extension ) {
 	return isset( $extension['is_active'] ) && !$extension['is_active'];
 } ) );
@@ -90,6 +101,7 @@ $inactive_count = count( array_filter( $extensions, function ( $extension ) {
  *
  * @var int $premium_count The count of extensions with 'Premium' category.
  */
+// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by FooGallery_Admin_Menu::foogallery_features(); this variable is local to the rendering function, not a new global.
 $premium_count = count( array_filter( $extensions, function ( $extension ) {
 	return in_array( 'Premium', $extension['categories'] );
 } ) );
@@ -137,6 +149,7 @@ $premium_count = count( array_filter( $extensions, function ( $extension ) {
 <div style="display: flex; justify-content: space-between; align-items: center;">
 	<div class="foogallery-status-tabs">
 		<?php
+		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by FooGallery_Admin_Menu::foogallery_features(); this variable is local to the rendering function, not a new global.
 		$status_tabs = array(
 			'all' => __( 'All', 'foogallery' ),
 			'active' => __( 'Active', 'foogallery' ),
@@ -144,9 +157,13 @@ $premium_count = count( array_filter( $extensions, function ( $extension ) {
 			'premium' => __( 'Premium', 'foogallery' ),
 		);
 
+		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by FooGallery_Admin_Menu::foogallery_features(); this variable is local to the rendering function, not a new global.
 		foreach ( $status_tabs as $status_key => $status_label ) {
+			// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by FooGallery_Admin_Menu::foogallery_features(); this variable is local to the rendering function, not a new global.
 			$is_current = $status_filter === $status_key ? 'current' : '';
+			// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by FooGallery_Admin_Menu::foogallery_features(); this variable is local to the rendering function, not a new global.
 			$text_color = $is_current ? 'color: black;' : 'color: blue;';
+			// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by FooGallery_Admin_Menu::foogallery_features(); this variable is local to the rendering function, not a new global.
 			$status_url = add_query_arg( array( 'status' => $status_key ), foogallery_admin_features_url() );
 
 			echo "<a href='" . esc_url( $status_url ) . "' class='foogallery-status-tab " . esc_attr( $is_current ) . "' style='text-decoration: none; " . esc_attr( $text_color ) . "'>" . esc_html( $status_label ) . " (";
@@ -178,11 +195,14 @@ $premium_count = count( array_filter( $extensions, function ( $extension ) {
 					<option value="all"><?php esc_html_e( 'All Tags', 'foogallery' ); ?></option>
 					<?php
 					// Get all unique tags from extensions data.
+					// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by FooGallery_Admin_Menu::foogallery_features(); this variable is local to the rendering function, not a new global.
 					$all_tags = array();
+					// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by FooGallery_Admin_Menu::foogallery_features(); this variable is local to the rendering function, not a new global.
 					foreach ( $extensions as $extension ) {
 						if ( isset( $extension['tags'] ) ) {
 							foreach ( $extension['tags'] as $tag ) {
 								if ( !in_array( $tag, $all_tags ) ) {
+									// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by FooGallery_Admin_Menu::foogallery_features(); this variable is local to the rendering function, not a new global.
 									$all_tags[] = $tag;
 								}
 							}
@@ -191,6 +211,7 @@ $premium_count = count( array_filter( $extensions, function ( $extension ) {
 
 					// Output options for each tag.
 					foreach ( $all_tags as $tag ) {
+						// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound,WordPress.Security.NonceVerification.Recommended -- Included by FooGallery_Admin_Menu::foogallery_features(); this variable is local to the rendering function, not a new global. Read-only feature-list filtering, sorting or form display; extension changes are handled separately with nonce and capability checks.
 						$selected = isset( $_GET['tag'] ) && $_GET['tag'] === $tag ? 'selected' : '';
 						echo '<option value="' . esc_attr( $tag ) . '" " . esc_attr( $selected ) . ">' . esc_html( $tag ) . '</option>';
 					}
@@ -202,7 +223,7 @@ $premium_count = count( array_filter( $extensions, function ( $extension ) {
 				<label class="screen-reader-text" for="extension-search-input">
 					<?php esc_html_e( 'Search Extensions', 'foogallery' ); ?>:</label>
 				<input type="search" id="extension-search-input" placeholder="Search features..."
-					name="s" value="<?php echo esc_attr( isset( $_REQUEST['s'] ) ? $_REQUEST['s'] : '' ); ?>" />
+					name="s" value="<?php /* phpcs:ignore WordPress.Security.NonceVerification.Recommended,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Read-only feature-list filtering, sorting or form display; extension changes are handled separately with nonce and capability checks. Search text is displayed only through esc_attr() here; the filtering path separately uses sanitize_text_field(). */ echo esc_attr( isset( $_REQUEST['s'] ) ? $_REQUEST['s'] : '' ); ?>" />
 			</p>
 		</div>
 
@@ -212,6 +233,7 @@ $premium_count = count( array_filter( $extensions, function ( $extension ) {
 
 <?php
 if ( $status_filter !== 'all' ) {
+	// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by FooGallery_Admin_Menu::foogallery_features(); this variable is local to the rendering function, not a new global.
 	$extensions = array_filter( $extensions, function ( $extension ) use ( $status_filter ) {
 		if ( $status_filter === 'premium' ) {
 			return in_array( 'Premium', $extension['categories'] );
@@ -224,8 +246,11 @@ if ( $status_filter !== 'all' ) {
 	} );
 }
 
+// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only feature-list filtering, sorting or form display; extension changes are handled separately with nonce and capability checks.
 if ( isset( $_GET['tag'] ) && $_GET['tag'] !== 'all' ) {
+	// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound,WordPress.Security.NonceVerification.Recommended -- Included by FooGallery_Admin_Menu::foogallery_features(); this variable is local to the rendering function, not a new global. Read-only feature-list filtering, sorting or form display; extension changes are handled separately with nonce and capability checks.
 	$tag_to_filter = sanitize_text_field( $_GET['tag'] );
+	// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by FooGallery_Admin_Menu::foogallery_features(); this variable is local to the rendering function, not a new global.
 	$extensions = array_filter( $extensions, function ( $extension ) use ( $tag_to_filter ) {
 		return in_array( $tag_to_filter, $extension['tags'] );
 	} );
@@ -233,10 +258,12 @@ if ( isset( $_GET['tag'] ) && $_GET['tag'] !== 'all' ) {
 
 
 // Define sortable columns.
+// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by FooGallery_Admin_Menu::foogallery_features(); this variable is local to the rendering function, not a new global.
 $sortable_columns = array( 
 	'name' => 'Name',
 );
 
+if ( ! class_exists( 'FooGallery_Features_List_Table' ) ) {
 /**
  * Class FooGallery_Features_List_Table
  *
@@ -275,6 +302,7 @@ class FooGallery_Features_List_Table extends WP_List_Table {
 		$this->_column_headers = array( $columns, $hidden, $sortable );
 
 		// Apply search filter
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only feature-list filtering, sorting or form display; extension changes are handled separately with nonce and capability checks.
 		$search = isset( $_REQUEST['s'] ) ? sanitize_text_field( $_REQUEST['s'] ) : '';
 		if ( ! empty( $search ) ) {
 			$this->extensions = array_filter( $this->extensions, function ( $extension ) use ( $search ) {
@@ -283,7 +311,9 @@ class FooGallery_Features_List_Table extends WP_List_Table {
 		}
 
 		// Apply sorting
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only feature-list filtering, sorting or form display; extension changes are handled separately with nonce and capability checks.
 		$orderby = isset( $_GET['orderby'] ) ? sanitize_text_field( $_GET['orderby'] ) : 'name';
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Read-only feature-list filtering, sorting or form display; extension changes are handled separately with nonce and capability checks. The value is checked against asc/desc and used only to choose the comparison direction in usort(), not stored or output.
 		$order   = isset( $_GET['order'] ) && in_array( $_GET['order'], [ 'asc', 'desc' ] ) ? $_GET['order'] : 'asc';
 
 		if ( $orderby === 'name' ) {
@@ -335,11 +365,14 @@ public function column_default( $item, $column_name ) {
 				}
 				$actions  .= '<a href="' . esc_url( $addon_url ) . '">' . esc_html__( 'View details', 'foogallery' ) . '</a>';
 			} elseif ( $upgrade ) {
-				$checkout_url = foogallery_fs()->checkout_url( WP_FS__PERIOD_ANNUALLY, true );
-				if ( ! is_string( $checkout_url ) || '' === trim( $checkout_url ) ) {
-					$checkout_url = foogallery_admin_freetrial_url();
+				// With promotions off the PRO row stays as information, without the trial link.
+				if ( foogallery_can_show_promotions( 'features-page' ) ) {
+					$checkout_url = foogallery_fs()->checkout_url( WP_FS__PERIOD_ANNUALLY, true );
+					if ( ! is_string( $checkout_url ) || '' === trim( $checkout_url ) ) {
+						$checkout_url = foogallery_admin_freetrial_url();
+					}
+					$actions .= '<a href="' . esc_url( $checkout_url ) . '">' . esc_html__( 'Start FREE Trial', 'foogallery' ) . '</a>';
 				}
-				$actions .= '<a href="' . esc_url( $checkout_url ) . '">' . esc_html__( 'Start FREE Trial', 'foogallery' ) . '</a>';
 			} elseif ( !$downloaded && FooGallery_Admin_Extensions::can_manage_extension_action( 'download', $item['slug'] ) ) {
                 $base_url     = add_query_arg( array( 'extension' => $item['slug'], '_wpnonce' => wp_create_nonce( 'foogallery_extension_action' ) ) );
                 $download_url = add_query_arg( 'action', 'download', $base_url );
@@ -355,7 +388,7 @@ public function column_default( $item, $column_name ) {
             }
 
             // Include the icon
-            $icon = '<span class="dashicons ' . $item['dashicon'] . '" style="margin-right: 10px;"></span>';
+            $icon = foogallery_admin_icon( $item['dashicon'] . ' foogallery-feature-icon' );
 
             return $icon . ' <strong>' . $item['title'] . '</strong><br>' . ' <div style="margin-left: 35px;">' . $actions .'</div>';
 
@@ -390,7 +423,9 @@ public function column_default( $item, $column_name ) {
 		);
 	}
 }
+} // The view can be loaded more than once in a request, for example in tests.
 
+// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by FooGallery_Admin_Menu::foogallery_features(); this variable is local to the rendering function, not a new global.
 $extensions_table = new FooGallery_Features_List_Table( $extensions );
 $extensions_table->prepare_items();
 $extensions_table->display();

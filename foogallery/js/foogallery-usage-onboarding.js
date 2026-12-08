@@ -154,9 +154,7 @@
 	}
 	const row = document.createElement( 'li' );
 	row.className = 'fs-permission foogallery-usage-permission';
-	const icon = document.createElement( 'i' );
-	icon.className = 'dashicons dashicons-block-default';
-	icon.setAttribute( 'aria-hidden', 'true' );
+	const icon = window.FOOGALLERY.adminIcon( 'dashicons-block-default', 'i' );
 	row.append( icon, section );
 	permissions.insertBefore(
 		row,

@@ -4,12 +4,12 @@ if ( !defined( 'ABSPATH' ) ) {
     exit;
 }
 // Common includes.
+require_once FOOGALLERY_PATH . 'includes/admin-icons.php';
 require_once FOOGALLERY_PATH . 'includes/render-functions.php';
 require_once FOOGALLERY_PATH . 'includes/class-posttypes.php';
 require_once FOOGALLERY_PATH . 'includes/class-foogallery.php';
 require_once FOOGALLERY_PATH . 'includes/class-foogallery-attachment.php';
 require_once FOOGALLERY_PATH . 'includes/class-thumbnails.php';
-require_once FOOGALLERY_PATH . 'includes/extensions/class-extension.php';
 require_once FOOGALLERY_PATH . 'includes/extensions/class-extensions-api.php';
 require_once FOOGALLERY_PATH . 'includes/extensions/class-extensions-loader.php';
 require_once FOOGALLERY_PATH . 'includes/class-foogallery-whitelabelling-compatibility.php';
@@ -37,7 +37,6 @@ require_once FOOGALLERY_PATH . 'includes/class-foogallery-delayed-runtime-loader
 require_once FOOGALLERY_PATH . 'extensions/default-templates/class-default-templates-extension.php';
 // Legacy!
 require_once FOOGALLERY_PATH . 'extensions/default-templates/class-default-templates.php';
-require_once FOOGALLERY_PATH . 'extensions/demo-content-generator/class-demo-content-generator.php';
 require_once FOOGALLERY_PATH . 'extensions/import-export/class-foogallery-import-export-extension.php';
 // load Template Loader files.
 require_once FOOGALLERY_PATH . 'includes/public/class-foogallery-template-loader.php';
@@ -54,7 +53,6 @@ require_once FOOGALLERY_PATH . 'includes/class-foogallery-paging.php';
 require_once FOOGALLERY_PATH . 'includes/class-foogallery-license-constant-handler.php';
 require_once FOOGALLERY_PATH . 'includes/class-foogallery-attachment-filename.php';
 require_once FOOGALLERY_PATH . 'includes/class-foogallery-attachment-custom-class.php';
-require_once FOOGALLERY_PATH . 'includes/class-foogallery-extensions-compatibility.php';
 require_once FOOGALLERY_PATH . 'includes/class-foogallery-crop-position.php';
 require_once FOOGALLERY_PATH . 'includes/class-foogallery-force-https.php';
 require_once FOOGALLERY_PATH . 'includes/class-foogallery-gallery-usage.php';
@@ -67,6 +65,8 @@ require_once FOOGALLERY_PATH . 'includes/media-audit/class-foogallery-media-audi
 // Improve services also support cron; loading them never starts a collection.
 require_once FOOGALLERY_PATH . 'includes/usage/usage.php';
 if ( is_admin() ) {
+    add_action( 'admin_enqueue_scripts', 'foogallery_admin_icon_assets', 0 );
+    add_action( 'admin_footer', 'foogallery_admin_icon_templates' );
     // Only admin includes.
     require_once FOOGALLERY_PATH . 'includes/admin/class-foogallery-admin-setup.php';
     require_once FOOGALLERY_PATH . 'includes/admin/class-admin.php';

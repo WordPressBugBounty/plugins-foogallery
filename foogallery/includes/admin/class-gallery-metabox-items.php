@@ -126,7 +126,7 @@ if ( ! class_exists( 'FooGallery_Admin_Gallery_MetaBox_Items' ) ) {
 						foreach ( $viewports as $viewport => $button ) :
 							?>
 							<button type="button" class="button foogallery-preview-window-viewport<?php echo 'desktop' === $viewport ? ' is-active' : ''; ?>" data-viewport="<?php echo esc_attr( $viewport ); ?>" title="<?php echo esc_attr( $button[1] ); ?>" aria-label="<?php echo esc_attr( $button[1] ); ?>" aria-pressed="<?php echo 'desktop' === $viewport ? 'true' : 'false'; ?>">
-								<span class="dashicons <?php echo esc_attr( $button[0] ); ?>" aria-hidden="true"></span>
+								<?php echo foogallery_admin_icon( $button[0] ); ?>
 							</button>
 						<?php endforeach; ?>
 					</div>
@@ -135,7 +135,7 @@ if ( ! class_exists( 'FooGallery_Admin_Gallery_MetaBox_Items' ) ) {
 						<input type="text" id="foogallery-preview-window-background" value="#ffffff" data-default-color="#ffffff" />
 					</div>
 					<button type="button" class="button foogallery-preview-window-refresh">
-						<span class="dashicons dashicons-update" aria-hidden="true"></span>
+						<?php echo foogallery_admin_icon( 'dashicons-update' ); ?>
 						<?php esc_html_e( 'Refresh', 'foogallery' ); ?>
 					</button>
 				</div>
@@ -199,21 +199,21 @@ if ( ! class_exists( 'FooGallery_Admin_Gallery_MetaBox_Items' ) ) {
 				<div class="foogallery-preview-actions">
 					<span class="foogallery-preview-toolbar-controls">
 						<button type="button" class="foogallery-preview-refresh-btn" data-balloon="<?php esc_attr_e( 'Refresh preview', 'foogallery' ); ?>" data-refresh-balloon="<?php esc_attr_e( 'Refresh preview', 'foogallery' ); ?>" data-stale-balloon="<?php esc_attr_e( 'Refresh preview - out of date!', 'foogallery' ); ?>" data-balloon-pos="down" aria-label="<?php esc_attr_e( 'Refresh preview', 'foogallery' ); ?>">
-							<span class="dashicons dashicons-update" aria-hidden="true"></span>
+							<?php echo foogallery_admin_icon( 'dashicons-update' ); ?>
 						</button>
 						<span class="foogallery-preview-status screen-reader-text" role="status" aria-live="polite" data-manual="<?php esc_attr_e( 'Auto-update off', 'foogallery' ); ?>" data-stale="<?php esc_attr_e( 'Preview out of date', 'foogallery' ); ?>" data-failed="<?php esc_attr_e( 'Preview failed. Try Refresh preview.', 'foogallery' ); ?>"></span>
 						<span class="foogallery-preview-icon-controls">
 							<button type="button" class="foogallery-viewport-btn active" data-viewport="desktop" data-balloon="<?php esc_attr_e('Desktop View', 'foogallery'); ?>" data-balloon-pos="down" aria-label="<?php esc_attr_e('Desktop View', 'foogallery'); ?>" aria-pressed="true">
-								<span class="dashicons dashicons-desktop" aria-hidden="true"></span>
+								<?php echo foogallery_admin_icon( 'dashicons-desktop' ); ?>
 							</button>
 							<button type="button" class="foogallery-viewport-btn" data-viewport="tablet" data-balloon="<?php esc_attr_e('Tablet View', 'foogallery'); ?>" data-balloon-pos="down" aria-label="<?php esc_attr_e('Tablet View', 'foogallery'); ?>" aria-pressed="false">
-								<span class="dashicons dashicons-tablet" aria-hidden="true"></span>
+								<?php echo foogallery_admin_icon( 'dashicons-tablet' ); ?>
 							</button>
 							<button type="button" class="foogallery-viewport-btn" data-viewport="mobile" data-balloon="<?php esc_attr_e('Mobile View', 'foogallery'); ?>" data-balloon-pos="down" aria-label="<?php esc_attr_e('Mobile View', 'foogallery'); ?>" aria-pressed="false">
-								<span class="dashicons dashicons-smartphone" aria-hidden="true"></span>
+								<?php echo foogallery_admin_icon( 'dashicons-smartphone' ); ?>
 							</button>
 							<button type="button" class="foogallery-preview-popout-btn" data-url="<?php echo esc_url( $this->preview_window_url( $post->ID ) ); ?>" data-balloon="<?php esc_attr_e( 'Open preview in a new window', 'foogallery' ); ?>" data-balloon-pos="down" aria-label="<?php esc_attr_e( 'Open preview in a new window', 'foogallery' ); ?>">
-								<span class="dashicons dashicons-external" aria-hidden="true"></span>
+								<?php echo foogallery_admin_icon( 'dashicons-external' ); ?>
 							</button>
 						</span>
 						<span id="foogallery_preview_spinner" class="spinner"></span>
@@ -237,7 +237,7 @@ if ( ! class_exists( 'FooGallery_Admin_Gallery_MetaBox_Items' ) ) {
 			</div>
 			<div class="foogallery-items-view foogallery-items-view-preview <?php echo $mode==='preview' ? '' : 'foogallery-hidden'; ?>">
 				<div class="foogallery-preview-paused" hidden>
-					<span class="dashicons dashicons-external" aria-hidden="true"></span>
+					<?php echo foogallery_admin_icon( 'dashicons-external' ); ?>
 					<p><?php esc_html_e( 'Inline preview paused while the preview window is open.', 'foogallery' ); ?></p>
 					<button type="button" class="button foogallery-preview-resume-btn"><?php esc_html_e( 'Resume here', 'foogallery' ); ?></button>
 				</div>
@@ -424,7 +424,7 @@ if ( ! class_exists( 'FooGallery_Admin_Gallery_MetaBox_Items' ) ) {
 				<p class="foogallery-layout-promo-preview-cta"><a class="button button-primary" href="<?php echo esc_url( $preview['demo_url'] ); ?>" target="_blank" rel="noopener noreferrer"><?php
 					/* translators: %s: Gallery layout name. */
 					echo esc_html( sprintf( __( 'Visit %s Demo', 'foogallery' ), $template['name'] ) );
-					?> <span class="dashicons dashicons-external" aria-hidden="true"></span><span class="screen-reader-text"> <?php esc_html_e( '(opens in a new tab)', 'foogallery' ); ?></span></a></p>
+					?> <?php echo foogallery_admin_icon( 'dashicons-external' ); ?><span class="screen-reader-text"> <?php esc_html_e( '(opens in a new tab)', 'foogallery' ); ?></span></a></p>
 			</div>
 			<?php
 		}
@@ -488,6 +488,7 @@ if ( ! class_exists( 'FooGallery_Admin_Gallery_MetaBox_Items' ) ) {
 				$args = apply_filters( 'foogallery_preview_arguments-' . $template, $args, $post_data );
 
 				if ( foogallery_is_debug() ) {
+					// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_print_r -- Diagnostic output is enabled only in debug mode; print_r() returns a string that is escaped with esc_html() before rendering.
 					echo '<pre style="display: none">' . esc_html__( 'Preview Debug Arguments:', 'foogallery' ) . '<br>' . esc_html( print_r( $args, true ) ) . '</pre> <!-- phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -->';
 				}
 

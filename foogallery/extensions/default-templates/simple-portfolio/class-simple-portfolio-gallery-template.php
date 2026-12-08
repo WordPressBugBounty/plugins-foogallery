@@ -370,11 +370,7 @@ if ( !class_exists( 'FooGallery_Simple_Portfolio_Gallery_Template' ) ) {
 			$id = $gallery->container_id();
 			$gutter = intval( foogallery_gallery_template_setting( 'gutter', 5 ) );
 			$alignment = foogallery_gallery_template_setting( 'align', 'center' );
-			if ( $alignment === 'left' ) {
-				$alignment = 'flex-start';
-			} else if ( $alignment === 'right' ) {
-				$alignment = 'flex-end';
-			}
+			// Left/Right are physical edges; flex-start/end reverse on RTL sites.
 			$thumb_width = 250;
 			$thumbnail_dimensions = foogallery_gallery_template_setting( 'thumbnail_dimensions', array() );
 			if ( array_key_exists( 'width', $thumbnail_dimensions ) ) {

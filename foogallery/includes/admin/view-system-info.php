@@ -28,6 +28,7 @@ function foogallery_gdversion() {
 	}
 	// ...otherwise use phpinfo().
 	ob_start();
+	// phpcs:ignore WordPress.PHP.DevelopmentFunctions.prevent_path_disclosure_phpinfo -- Legacy GD-version fallback buffers phpinfo( INFO_MODULES ), extracts only the numeric GD version and discards the full output; the screen requires activate_plugins.
 	phpinfo( 8 );
 	$info = ob_get_contents();
 	ob_end_clean();
@@ -38,40 +39,53 @@ function foogallery_gdversion() {
 }
 
 if ( current_user_can( 'activate_plugins' ) ) {
+	// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by FooGallery_Admin_Menu::foogallery_systeminfo(); this variable is local to the rendering function, not a new global.
 	$instance     = FooGallery_Plugin::get_instance();
+	// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by FooGallery_Admin_Menu::foogallery_systeminfo(); this variable is local to the rendering function, not a new global.
 	$info         = $instance->get_plugin_info();
 	/* translators: %s: Value inserted at runtime. */
 	$title        = apply_filters( 'foogallery_admin_systeminfo_title', sprintf( __( '%s System Information', 'foogallery' ), foogallery_plugin_name() ) );
 	/* translators: %s: Value inserted at runtime. */
-	$support_text = apply_filters( 'foogallery_admin_systeminfo_supporttext', sprintf( __( 'Below is some information about your server configuration. You can use this info to help debug issues you may have with %s.' ), foogallery_plugin_name() ) );
+	$support_text = apply_filters( 'foogallery_admin_systeminfo_supporttext', sprintf( __( 'Below is some information about your server configuration. You can use this info to help debug issues you may have with %s.', 'foogallery' ), foogallery_plugin_name() ) ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by FooGallery_Admin_Menu::foogallery_systeminfo(); this variable is local to the rendering function, not a new global.
+	// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by FooGallery_Admin_Menu::foogallery_systeminfo(); this variable is local to the rendering function, not a new global.
 	$api          = new FooGallery_Extensions_API();
 
 	//get all gallery templates
+	// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by FooGallery_Admin_Menu::foogallery_systeminfo(); this variable is local to the rendering function, not a new global.
 	$template_slugs = array();
+	// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by FooGallery_Admin_Menu::foogallery_systeminfo(); this variable is local to the rendering function, not a new global.
 	foreach ( foogallery_gallery_templates() as $template ) {
+		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by FooGallery_Admin_Menu::foogallery_systeminfo(); this variable is local to the rendering function, not a new global.
 		$template_slugs[] = $template['slug'];
 	}
 
 	//get all activated plugins
 	$plugins = array();
+	// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by FooGallery_Admin_Menu::foogallery_systeminfo(); this variable is local to the rendering function, not a new global.
 	foreach ( get_option('active_plugins') as $plugin_slug => $plugin ) {
 		$plugins[] = $plugin;
 	}
 
+	// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by FooGallery_Admin_Menu::foogallery_systeminfo(); this variable is local to the rendering function, not a new global.
 	$current_theme = wp_get_theme();
 
 	$foogallery = FooGallery_Plugin::get_instance();
+	// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by FooGallery_Admin_Menu::foogallery_systeminfo(); this variable is local to the rendering function, not a new global.
 	$settings = $foogallery->options()->get_all();
 
 	// Redact sensitive settings
+	// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by FooGallery_Admin_Menu::foogallery_systeminfo(); this variable is local to the rendering function, not a new global.
 	foreach ( $settings as $k => $v ) {
 		if ( preg_match( '/api_key|token|secret/i', $k ) ) {
+			// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by FooGallery_Admin_Menu::foogallery_systeminfo(); this variable is local to the rendering function, not a new global.
 			$settings[$k] = 'REDACTED';
 		}
 	}
 
+	// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by FooGallery_Admin_Menu::foogallery_systeminfo(); this variable is local to the rendering function, not a new global.
 	$stream_wrappers = stream_get_wrappers();
 
+	// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by FooGallery_Admin_Menu::foogallery_systeminfo(); this variable is local to the rendering function, not a new global.
 	$debug_info = array(
 		__( 'FooGallery version', 'foogallery' )  			=> $info['version'],
 		__( 'WordPress version', 'foogallery' )   			=> $wp_version,
@@ -81,6 +95,7 @@ if ( current_user_can( 'activate_plugins' ) ) {
 		__( 'Thumb Engine', 'foogallery' )                  => foogallery_get_setting( 'thumb_engine' )
 	);
 
+	// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by FooGallery_Admin_Menu::foogallery_systeminfo(); this variable is local to the rendering function, not a new global.
 	$extra_debug_info = array(
 		__( 'PHP Open SSL', 'foogallery' )        			=> extension_loaded( 'openssl' ) ? __( 'Loaded', 'foogallery' ) : __( 'Not found!', 'foogallery' ),
 		__( 'PHP HTTP Wrapper', 'foogallery' )    			=> in_array( 'http', $stream_wrappers ) ? __( 'Found', 'foogallery' ) : __( 'Not found!', 'foogallery' ),
@@ -96,21 +111,33 @@ if ( current_user_can( 'activate_plugins' ) ) {
 	);
 
 	if ( foogallery_thumb_active_engine()->uses_image_editors() ) {
+		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by FooGallery_Admin_Menu::foogallery_systeminfo(); this variable is local to the rendering function, not a new global.
 		$image_editor = _wp_image_editor_choose( array( 'methods' => array( 'get_image' ) ) );
+		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by FooGallery_Admin_Menu::foogallery_systeminfo(); this variable is local to the rendering function, not a new global.
 		$test_image_url = foogallery_test_thumb_url();
+		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by FooGallery_Admin_Menu::foogallery_systeminfo(); this variable is local to the rendering function, not a new global.
 		$test_image_url_scheme = wp_parse_url( $test_image_url, PHP_URL_SCHEME );
+		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by FooGallery_Admin_Menu::foogallery_systeminfo(); this variable is local to the rendering function, not a new global.
 		$home_url_scheme       = wp_parse_url( home_url(), PHP_URL_SCHEME );
 
+		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by FooGallery_Admin_Menu::foogallery_systeminfo(); this variable is local to the rendering function, not a new global.
 		$debug_info[ __( 'PHP GD', 'foogallery' ) ] = extension_loaded( 'gd' ) && function_exists( 'gd_info' ) ? __( 'Loaded', 'foogallery' ) . ' (V' . foogallery_gdversion() . ')' : __( 'Not found!', 'foogallery' );
+		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by FooGallery_Admin_Menu::foogallery_systeminfo(); this variable is local to the rendering function, not a new global.
 		$debug_info[ __( 'PHP Imagick', 'foogallery' ) ] = extension_loaded( 'imagick' ) ? __( 'Loaded', 'foogallery' ) : __( 'Not found!', 'foogallery' );
+		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by FooGallery_Admin_Menu::foogallery_systeminfo(); this variable is local to the rendering function, not a new global.
 		$debug_info[ __( 'WP Image Editor', 'foogallery' ) ] = $image_editor;
+		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by FooGallery_Admin_Menu::foogallery_systeminfo(); this variable is local to the rendering function, not a new global.
 		$debug_info[ __( 'Thumbnail Generation Test', 'foogallery') ] = $test_image_url;
+		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by FooGallery_Admin_Menu::foogallery_systeminfo(); this variable is local to the rendering function, not a new global.
 		$debug_info[ __( 'HTTPS Thumb Mismatch', 'foogallery' )] = $test_image_url_scheme === $home_url_scheme ? __( 'None', 'foogallery' ) : __( 'There is a protocol mismatch between your site URL and the thumbnail URL!', 'foogallery' );
+		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound,WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- wp_image_editors is an existing WordPress core hook; keep its core name for compatibility. Included by FooGallery_Admin_Menu::foogallery_systeminfo(); this variable is local to the rendering function, not a new global.
 		$debug_info[ __( 'Available Image Editors', 'foogallery' ) ] = apply_filters( 'wp_image_editors', array( 'WP_Image_Editor_Imagick', 'WP_Image_Editor_GD' ) );
 	}
 
+	// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by FooGallery_Admin_Menu::foogallery_systeminfo(); this variable is local to the rendering function, not a new global.
 	$debug_info = array_merge( $debug_info, $extra_debug_info );
 
+	// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by FooGallery_Admin_Menu::foogallery_systeminfo(); this variable is local to the rendering function, not a new global.
 	$debug_info = apply_filters( 'foogallery_admin_debug_info', $debug_info );
 	?>
 	<style>
@@ -124,9 +151,9 @@ if ( current_user_can( 'activate_plugins' ) ) {
 		<h1><?php echo esc_html( $title ); ?></h1>
 		<p><?php echo esc_html( $support_text ); ?></p>
     <textarea class="foogallery-debug">
-<?php foreach ( $debug_info as $key => $value ) {
+<?php /* phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by FooGallery_Admin_Menu::foogallery_systeminfo(); this variable is local to the rendering function, not a new global. */ foreach ( $debug_info as $key => $value ) {
 	echo esc_html( $key ) . ' : ';
-	print_r( $value );
+	echo esc_textarea( print_r( $value, true ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_print_r -- Diagnostic formatter returns a string that is escaped for its HTML or textarea context before output.
 	echo "\n";
 } ?>
     </textarea>

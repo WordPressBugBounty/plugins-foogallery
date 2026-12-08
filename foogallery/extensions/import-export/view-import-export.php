@@ -10,8 +10,11 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @package foogallery
  */
 
+// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by FooGallery_Import_Export::render_import_export_page(); this variable is local to the rendering function, not a new global.
 $galleries     = foogallery_get_all_galleries();
+// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by FooGallery_Import_Export::render_import_export_page(); this variable is local to the rendering function, not a new global.
 $export_helper = new FooGallery_Export_View_Helper();
+// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by FooGallery_Import_Export::render_import_export_page(); this variable is local to the rendering function, not a new global.
 $import_helper = new FooGallery_Import_View_Helper();
 ?>
 <style>

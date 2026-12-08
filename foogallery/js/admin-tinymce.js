@@ -19,6 +19,24 @@
 			dom.removeClass(dom.select('div.foogallery-tinymce-selected'), 'foogallery-tinymce-selected');
 		}
 
+		// TinyMCE strips SVG while parsing content. Clone only trusted server icons
+		// directly into the resulting toolbar, without changing its sanitizer.
+		editor.on( 'SetContent', function() {
+			var body = editor.getBody();
+			if ( ! body ) {
+				return;
+			}
+			var controls = body.querySelectorAll( '.foogallery-tinymce-toolbar-edit, .foogallery-tinymce-toolbar-delete' );
+			Array.prototype.forEach.call( controls, function( control ) {
+				var name = control.classList.contains( 'foogallery-tinymce-toolbar-edit' ) ? 'edit' : 'no-alt';
+				var icon = window.FOOGALLERY.adminIcon( 'dashicons-' + name );
+				while ( control.firstChild ) {
+					control.removeChild( control.firstChild );
+				}
+				control.appendChild( control.ownerDocument.importNode( icon, true ) );
+			} );
+		} );
+
 		editor.on( 'BeforeSetContent', function( event ) {
 			if ( ! event.content ) {
 				return;
@@ -37,7 +55,7 @@
 				return '<div class="foogallery-tinymce-view mceNonEditable" data-foogallery="' + data + '" contenteditable="false" data-mce-resize="false" data-mce-placeholder="1" data-foogallery-id="' + id + '">' +
 					'  <div class="foogallery-tinymce-toolbar">' +
 					'    <a class="dashicons dashicons-edit foogallery-tinymce-toolbar-edit" href="post.php?post=' + id + '&action=edit" target="_blank">&nbsp;</a>' +
-					'    <div class="dashicons dashicons-no-alt foogallery-tinymce-toolbar-delete">&nbsp;</div>' +
+					'    <div class="dashicons dashicons-no-alt foogallery-tinymce-toolbar-delete"></div>' +
 					'  </div>' +
 					'  <div class="foogallery-pile">' +
 					'    <div class="foogallery-pile-inner">' +

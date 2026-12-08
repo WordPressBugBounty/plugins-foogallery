@@ -15,8 +15,11 @@ if ( !isset($this) || !is_subclass_of( $this, 'Foo_Plugin_Base_v2_4' ) ) {
 }
 
 $tabs = $this->settings()->get_tabs();
+// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by Foo_Plugin_Base_v2_4::admin_settings_render_page(); this variable is local to the rendering function, not a new global.
 $plugin_info = $this->get_plugin_info();
+// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by Foo_Plugin_Base_v2_4::admin_settings_render_page(); this variable is local to the rendering function, not a new global.
 $plugin_slug = $plugin_info['slug'];
+// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by Foo_Plugin_Base_v2_4::admin_settings_render_page(); this variable is local to the rendering function, not a new global.
 $summary = $this->apply_filters( $plugin_slug . '_admin_settings_page_summary', '' );
 
 /**
@@ -24,6 +27,7 @@ $summary = $this->apply_filters( $plugin_slug . '_admin_settings_page_summary', 
  *
  * @param string $section Registered section ID.
  */
+// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by Foo_Plugin_Base_v2_4::admin_settings_render_page(); this variable is local to the rendering function, not a new global.
 $render_fields = function ( $section ) use ( $plugin_slug ) {
 	global $wp_settings_fields;
 	if ( ! isset( $wp_settings_fields[ $plugin_slug ][ $section ] ) ) {
@@ -81,11 +85,14 @@ $render_fields = function ( $section ) use ( $plugin_slug ) {
                 <h2 class="foo-nav-tabs nav-tab-wrapper">
                 <?php
                     //loop through the tabs to render the actual tabs at the top
+                    // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by Foo_Plugin_Base_v2_4::admin_settings_render_page(); this variable is local to the rendering function, not a new global.
                     $first = true;
                     foreach ($tabs as $tab) {
+                        // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by Foo_Plugin_Base_v2_4::admin_settings_render_page(); this variable is local to the rendering function, not a new global.
                         $class = $first ? "nav-tab nav-tab-active" : "nav-tab";
                         echo "<a href='#" . esc_attr( $tab['id'] ) . "' class='" . esc_attr( $class ) . "'>" . esc_html( $tab['title'] ) . "</a>"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 							if ( $first ) {
+								// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by Foo_Plugin_Base_v2_4::admin_settings_render_page(); this variable is local to the rendering function, not a new global.
 								$first = false;
 							}
                     }
@@ -93,12 +100,15 @@ $render_fields = function ( $section ) use ( $plugin_slug ) {
                 </h2>
                 <?php
                     //now loop through the tabs to render the content containers
+                    // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by Foo_Plugin_Base_v2_4::admin_settings_render_page(); this variable is local to the rendering function, not a new global.
                     $first = true;
                     foreach ($tabs as $tab) {
+                        // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by Foo_Plugin_Base_v2_4::admin_settings_render_page(); this variable is local to the rendering function, not a new global.
                         $style = $first ? "" : "style='display:none'";
 
                         echo "<div class='nav-container' id='" . esc_attr( $tab['id'] ) . "_tab' " . $style . ">"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 
+						// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by Foo_Plugin_Base_v2_4::admin_settings_render_page(); this variable is local to the rendering function, not a new global.
 						foreach ( (array) $wp_settings_sections[$plugin_slug] as $section ) {
 							if (in_array($section['id'], $tab['sections'])) {
 								echo "<h3>" . esc_html( $section['title'] ) . "</h3>\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
@@ -114,6 +124,7 @@ $render_fields = function ( $section ) use ( $plugin_slug ) {
 
                         echo "</div>";
 						if ( $first ) {
+							// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by Foo_Plugin_Base_v2_4::admin_settings_render_page(); this variable is local to the rendering function, not a new global.
 							$first = false;
 						}
                     }
@@ -121,6 +132,7 @@ $render_fields = function ( $section ) use ( $plugin_slug ) {
                 <?php
                 } else {
                     //no tabs so just render the sections
+                    // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by Foo_Plugin_Base_v2_4::admin_settings_render_page(); this variable is local to the rendering function, not a new global.
                     foreach ( (array) $wp_settings_sections[ $plugin_slug ] as $section ) {
                         if ( ! empty( $section['before_section'] ) ) {
                             echo wp_kses_post( ! empty( $section['section_class'] ) ? sprintf( $section['before_section'], esc_attr( $section['section_class'] ) ) : $section['before_section'] );
@@ -144,17 +156,17 @@ $render_fields = function ( $section ) use ( $plugin_slug ) {
                 ?>
 		<p class="submit">
 					<input name="submit" class="button-primary" type="submit"
-						   value="<?php esc_attr_e( 'Save Changes', $plugin_slug ); ?>"/>
+						   value="<?php esc_attr_e( 'Save Changes', $plugin_slug ); // phpcs:ignore WordPress.WP.I18n.NonSingularStringLiteralDomain -- Shared FooPluginBase uses the owning plugin's text domain. ?>"/>
 					<input name="<?php echo esc_attr( $plugin_slug ); ?>[reset-defaults]"
-						   onclick="return confirm('<?php esc_attr_e( 'Are you sure you want to restore all settings back to their default values?', $plugin_slug ); ?>');"
+						   onclick="return confirm('<?php esc_attr_e( 'Are you sure you want to restore all settings back to their default values?', $plugin_slug ); // phpcs:ignore WordPress.WP.I18n.NonSingularStringLiteralDomain -- Shared FooPluginBase uses the owning plugin's text domain. ?>');"
 						   class="button-secondary" type="submit"
-						   value="<?php esc_attr_e( 'Restore Defaults', $plugin_slug ); ?>"/>
-			<?php do_action($plugin_slug . '_admin_settings_buttons') ?>
+						   value="<?php esc_attr_e( 'Restore Defaults', $plugin_slug ); // phpcs:ignore WordPress.WP.I18n.NonSingularStringLiteralDomain -- Shared FooPluginBase uses the owning plugin's text domain. ?>"/>
+			<?php /* phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- FooGallery_Plugin initializes the framework with FOOGALLERY_SLUG; this hook is prefixed with that plugin slug at runtime. */ do_action($plugin_slug . '_admin_settings_buttons') ?>
 		</p>
 	</form>
 		</div>
 		<div id="<?php echo esc_attr( $plugin_slug ); ?>-settings-sidebar" class="postbox-container">
-			<?php do_action($plugin_slug . '_admin_settings_sidebar'); ?>
+			<?php /* phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- FooGallery_Plugin initializes the framework with FOOGALLERY_SLUG; this hook is prefixed with that plugin slug at runtime. */ do_action($plugin_slug . '_admin_settings_sidebar'); ?>
 		</div>
 	</div>
 </div>

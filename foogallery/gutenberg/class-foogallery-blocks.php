@@ -260,16 +260,9 @@ if ( ! class_exists( 'FooGallery_Blocks' ) ) {
 		function render_block( $attributes ) {
 			$attributes = is_array( $attributes ) ? $attributes : array();
 			$attributes['id'] = isset( $attributes['id'] ) ? absint( $attributes['id'] ) : 0;
-			$attachment_ids = array();
-			if ( isset( $attributes['attachment_ids'] ) && is_array( $attributes['attachment_ids'] ) ) {
-				$attachment_ids = array_values( array_filter( array_map( 'absint', $attributes['attachment_ids'] ) ) );
-			}
+			$has_attachment_override = ! empty( $attributes['attachment_ids'] ) && is_array( $attributes['attachment_ids'] );
 
-			$is_dynamic_gallery = ! empty( $attachment_ids );
-
-			if ( $is_dynamic_gallery ) {
-				$attributes['attachment_ids'] = $attachment_ids;
-
+			if ( $has_attachment_override ) {
 				foreach ( array( 'template', 'lightbox', 'paging_type', 'filtering_type' ) as $key ) {
 					if ( ! array_key_exists( $key, $attributes ) ) {
 						continue;
@@ -288,7 +281,7 @@ if ( ! class_exists( 'FooGallery_Blocks' ) ) {
 			$engine = new FooGallery_Template_Loader();
 
 			ob_start();
-			if ( ! $is_dynamic_gallery && $attributes['id'] && $this->is_authorized_editor_preview( $attributes['id'] ) ) {
+			if ( ! $has_attachment_override && $attributes['id'] && $this->is_authorized_editor_preview( $attributes['id'] ) ) {
 				$engine->render_preview( $attributes['id'], $attributes );
 			} else {
 				$engine->render_template( $attributes );
@@ -329,6 +322,7 @@ if ( ! class_exists( 'FooGallery_Blocks' ) ) {
 		 * @return bool
 		 */
 		function is_being_rendered_in_block_editor() {
+			// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only selects block-editor lazy-loading presentation; gallery preview access is checked separately by is_authorized_editor_preview().
 			return defined( 'REST_REQUEST' ) && REST_REQUEST && ! empty( $_REQUEST['context'] ) && 'edit' === $_REQUEST['context'];
 		}
 

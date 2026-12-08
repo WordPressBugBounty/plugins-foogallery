@@ -257,12 +257,12 @@ if ( ! class_exists( 'FooGallery_Albums_PostTypes' ) ) {
 					3  => __( 'Album custom field deleted.', 'foogallery' ),
 					4  => __( 'Album updated.', 'foogallery' ),
 					/* translators: %s: Revision date. */
-					5  => isset( $_GET['revision'] ) ? sprintf( __( 'Album restored to revision from %s.', 'foogallery' ), wp_post_revision_title( (int) $_GET['revision'], false ) ) : false,
+					5  => isset( $_GET['revision'] ) ? sprintf( __( 'Album restored to revision from %s.', 'foogallery' ), wp_post_revision_title( (int) $_GET['revision'], false ) ) : false, // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only revision notice; the revision ID is cast to int before wp_post_revision_title(), with no restore operation here.
 					6  => __( 'Album published.', 'foogallery' ),
 					7  => __( 'Album saved.', 'foogallery' ),
 					8  => __( 'Album submitted.', 'foogallery' ),
 					/* translators: %1$s: Scheduled publication date. */
-					9  => sprintf( __( 'Album scheduled for: <strong>%1$s</strong>.', 'foogallery' ), date_i18n( __( 'M j, Y @ G:i' ), strtotime( $post->post_date ) ) ),
+					9  => sprintf( __( 'Album scheduled for: <strong>%1$s</strong>.', 'foogallery' ), date_i18n( __( 'M j, Y @ G:i' ), strtotime( $post->post_date ) ) ), // phpcs:ignore WordPress.WP.I18n.MissingArgDomain -- Intentionally use WordPress's default domain for the core date-format string.
 					10 => __( 'Album draft updated.', 'foogallery' ),
 				)
 			);

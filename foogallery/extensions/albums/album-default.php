@@ -10,7 +10,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 global $current_foogallery_album;
 global $current_foogallery_album_arguments;
 global $current_foogallery;
+// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by WordPress load_template() via FooGallery_Album_Template_Loader; this variable is local to the rendering function, not a new global.
 $gallery = foogallery_album_get_current_gallery();
+// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by WordPress load_template() via FooGallery_Album_Template_Loader; this variable is local to the rendering function, not a new global.
 $alignment = foogallery_album_template_setting( 'alignment', 'alignment-left' );
 $foogallery = false;
 
@@ -24,11 +26,15 @@ if ( !empty( $gallery ) ) {
 }
 
 if ( false !== $foogallery ) {
+	// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by WordPress load_template() via FooGallery_Album_Template_Loader; this variable is local to the rendering function, not a new global.
 	$album_url = esc_url( trailingslashit( foogallery_album_remove_gallery_from_link() ) );
 
     // Allow only safe heading tags (h1-h6), default to h2 if invalid
+    // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by WordPress load_template() via FooGallery_Album_Template_Loader; this variable is local to the rendering function, not a new global.
     $allowed_headings = ['h2', 'h3', 'h4', 'h5', 'h6'];
+    // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by WordPress load_template() via FooGallery_Album_Template_Loader; this variable is local to the rendering function, not a new global.
     $gallery_title_size = foogallery_album_template_setting('gallery_title_size', 'h2');
+    // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by WordPress load_template() via FooGallery_Album_Template_Loader; this variable is local to the rendering function, not a new global.
     $gallery_title_size = in_array( $gallery_title_size, $allowed_headings ) ? $gallery_title_size : 'h2';
 
 	echo '<div id="' . esc_attr( $current_foogallery_album->slug ) . '" class="foogallery-album-header">';
@@ -38,9 +44,12 @@ if ( false !== $foogallery ) {
 	echo '</div>';
 	echo do_shortcode( foogallery_build_gallery_shortcode( $foogallery->ID ) );
 } else {
+	// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by WordPress load_template() via FooGallery_Album_Template_Loader; this variable is local to the rendering function, not a new global.
 	$title_bg = foogallery_album_template_setting( 'title_bg', '#ffffff' );
+	// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by WordPress load_template() via FooGallery_Album_Template_Loader; this variable is local to the rendering function, not a new global.
 	$title_font_color = foogallery_album_template_setting( 'title_font_color', '#000000' );
 	$foogallery_album_show_gallery_description_in_caption = 'on' === foogallery_album_template_setting( 'show_gallery_description_in_caption', '' );
+	// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by WordPress load_template() via FooGallery_Album_Template_Loader; this variable is local to the rendering function, not a new global.
 	$args = foogallery_album_template_setting( 'thumbnail_dimensions', array() );
 	if ( !empty( $title_bg ) || !empty( $title_font_color ) ) {
 		echo '<style type="text/css">';
@@ -56,16 +65,22 @@ if ( false !== $foogallery ) {
 <div id="foogallery-album-<?php echo esc_attr( $current_foogallery_album->ID ); ?>">
 	<ul class="foogallery-album-gallery-list <?php echo esc_attr( $alignment ); ?>">
 		<?php
+		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by WordPress load_template() via FooGallery_Album_Template_Loader; this variable is local to the rendering function, not a new global.
 		foreach ( $current_foogallery_album->galleries() as $gallery ) {
 			$current_foogallery = $gallery;
 			if (!empty($gallery->has_items())) {
+				// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by WordPress load_template() via FooGallery_Album_Template_Loader; this variable is local to the rendering function, not a new global.
 				$attachment = $gallery->featured_attachment();
 
 				if ( false === $attachment ) continue;
 
+				// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by WordPress load_template() via FooGallery_Album_Template_Loader; this variable is local to the rendering function, not a new global.
 				$img_html = $attachment->html_img( $args );
+				// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by WordPress load_template() via FooGallery_Album_Template_Loader; this variable is local to the rendering function, not a new global.
 				$images = $gallery->image_count();
+				// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by WordPress load_template() via FooGallery_Album_Template_Loader; this variable is local to the rendering function, not a new global.
 				$gallery_link = foogallery_album_build_gallery_link( $current_foogallery_album, $gallery );
+				// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by WordPress load_template() via FooGallery_Album_Template_Loader; this variable is local to the rendering function, not a new global.
 				$gallery_link_target = foogallery_album_build_gallery_link_target( $current_foogallery_album, $gallery );
 				?>
 				<li>
@@ -74,7 +89,7 @@ if ( false !== $foogallery ) {
 							<?php
 							$title = empty( $gallery->name ) ?
 								/* translators: 1: Plugin name, 2: Gallery ID. */
-								sprintf( __( '%s #%s', 'foogallery' ), foogallery_plugin_name(), $gallery->ID ) :
+								sprintf( __( '%1$s #%2$s', 'foogallery' ), foogallery_plugin_name(), $gallery->ID ) :
 								$gallery->name;
 							$foogallery_album_gallery_description = $foogallery_album_show_gallery_description_in_caption ? foogallery_album_gallery_description_html( $gallery ) : '';
 							?>

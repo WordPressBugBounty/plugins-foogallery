@@ -85,7 +85,9 @@ if ( ! class_exists( 'FooGallery_Admin_Gallery_Datasources' ) ) {
             $datasource = '';
             $datasource_value = array();
 
+            // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Called from foogallery_before_save_gallery after FooGallery_Admin_Gallery_MetaBoxes::save_gallery() verifies the gallery nonce.
             if ( isset( $_POST[FOOGALLERY_META_DATASOURCE] ) ) {
+				// phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Called from foogallery_before_save_gallery after FooGallery_Admin_Gallery_MetaBoxes::save_gallery() verifies the gallery nonce. normalize_datasource_name() validates the submitted name against registered datasources before storage; unavailable saved values are preserved separately.
 				$submitted_datasource = wp_unslash( $_POST[FOOGALLERY_META_DATASOURCE] );
 				$stored_datasource    = get_post_meta( $post_id, FOOGALLERY_META_DATASOURCE, true );
 
@@ -104,7 +106,9 @@ if ( ! class_exists( 'FooGallery_Admin_Gallery_Datasources' ) ) {
 					delete_post_meta( $post_id, FOOGALLERY_META_DATASOURCE_VALUE );
 				} elseif ( $this->should_preserve_invalid_datasource_value( $stored_datasource, $datasource ) ) {
 					$datasource_value = get_post_meta( $post_id, FOOGALLERY_META_DATASOURCE_VALUE, true );
+				// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Called from foogallery_before_save_gallery after FooGallery_Admin_Gallery_MetaBoxes::save_gallery() verifies the gallery nonce.
 				} elseif ( isset( $_POST[FOOGALLERY_META_DATASOURCE_VALUE] ) ) {
+                    // phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- Called from foogallery_before_save_gallery after FooGallery_Admin_Gallery_MetaBoxes::save_gallery() verifies the gallery nonce. get_json_datasource_value() checks for a string and removes WordPress slashes with stripslashes() before JSON decoding.
                     $datasource_value = $this->get_json_datasource_value( $_POST[FOOGALLERY_META_DATASOURCE_VALUE] );
 
                     if ( !empty( $datasource_value ) ) {
@@ -137,10 +141,12 @@ if ( ! class_exists( 'FooGallery_Admin_Gallery_Datasources' ) ) {
 		 * @return bool
 		 */
 		private function should_preserve_unavailable_datasource( $stored_datasource, $submitted_datasource ) {
+			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Called from foogallery_before_save_gallery after FooGallery_Admin_Gallery_MetaBoxes::save_gallery() verifies the gallery nonce.
 			if ( ! isset( $_POST[ self::RECOVERY_DATASOURCE_FIELD ] ) || ! is_scalar( $_POST[ self::RECOVERY_DATASOURCE_FIELD ] ) ) {
 				return false;
 			}
 
+			// phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Called from foogallery_before_save_gallery after FooGallery_Admin_Gallery_MetaBoxes::save_gallery() verifies the gallery nonce. This scalar is only compared with the stored datasource name to preserve unavailable settings; it is not saved or rendered.
 			$recovery_datasource = trim( (string) wp_unslash( $_POST[ self::RECOVERY_DATASOURCE_FIELD ] ) );
 			$stored_datasource   = is_scalar( $stored_datasource ) ? trim( (string) $stored_datasource ) : '';
 
@@ -160,6 +166,7 @@ if ( ! class_exists( 'FooGallery_Admin_Gallery_Datasources' ) ) {
 		 * @return bool
 		 */
 		private function should_preserve_invalid_datasource_value( $stored_datasource, $datasource ) {
+			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Called from foogallery_before_save_gallery after FooGallery_Admin_Gallery_MetaBoxes::save_gallery() verifies the gallery nonce.
 			if ( empty( $_POST[ self::RECOVERY_VALUE_FIELD ] ) ) {
 				return false;
 			}
@@ -307,7 +314,7 @@ if ( ! class_exists( 'FooGallery_Admin_Gallery_Datasources' ) ) {
             //we only want to show the datasources button if there are more than 1 datasources
 			if ( count( $datasources ) > 1 ) { ?>
 				<button type="button" class="button button-secondary button-hero gallery_datasources_button">
-					<span class="dashicons dashicons-format-gallery"></span>
+					<?php echo foogallery_admin_icon( 'dashicons-format-gallery' ); ?>
 					<span class="foogallery-add-button-label"><?php esc_html_e( 'Add From Another Source', 'foogallery' ); ?></span>
 				</button>
             <?php }
@@ -341,7 +348,7 @@ if ( ! class_exists( 'FooGallery_Admin_Gallery_Datasources' ) ) {
                                 <h1>
                                     <?php esc_html_e('Add To Gallery From Another Source', 'foogallery'); ?>
                                 </h1>
-                                <a class="foogallery-datasource-modal-reload button" href="#" style="display: none;"><span class="dashicons dashicons-update" aria-hidden="true"></span> <?php esc_html_e('Reload', 'foogallery'); ?></a>
+                                <a class="foogallery-datasource-modal-reload button" href="#" style="display: none;"><?php echo foogallery_admin_icon( 'dashicons-update' ); ?> <?php esc_html_e('Reload', 'foogallery'); ?></a>
                             </div>
                             <div class="foogallery-datasource-modal-sidebar">
                                 <div class="foogallery-datasource-modal-sidebar-menu">

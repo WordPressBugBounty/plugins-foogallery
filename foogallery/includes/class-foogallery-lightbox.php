@@ -79,6 +79,16 @@ if ( ! class_exists( 'FooGallery_Lightbox' ) ) {
 
 				// check lightbox caption source.
 				$source = foogallery_gallery_template_setting( 'lightbox_caption_override', '' );
+				if ( 'custom' === $source ) {
+					$caption_template = foogallery_gallery_template_setting( 'lightbox_caption_custom_template', '' );
+					if (
+						! is_string( $caption_template ) ||
+						empty( $caption_template ) ||
+						! is_callable( array( FooGallery_Pro_Advanced_Captions::class, 'build_custom_caption' ) )
+					) {
+						$source = '';
+					}
+				}
 
 				if ( 'override' === $source ) {
 					$caption_title_source = foogallery_gallery_template_setting( 'lightbox_caption_override_title', '' );
@@ -103,11 +113,7 @@ if ( ! class_exists( 'FooGallery_Lightbox' ) ) {
 						$attr['data-lightbox-description'] = foogallery_get_caption_by_source( $foogallery_attachment, $caption_desc_source, 'description' );
 					}
 				} else if ( 'custom' === $source ) {
-
-					$template = foogallery_gallery_template_setting( 'lightbox_caption_custom_template', '' );
-					if ( ! empty( $template ) ) {
-						$attr['data-lightbox-description'] = FooGallery_Pro_Advanced_Captions::build_custom_caption( $template, $foogallery_attachment );
-					}
+					$attr['data-lightbox-description'] = FooGallery_Pro_Advanced_Captions::build_custom_caption( $caption_template, $foogallery_attachment );
 				} else if ( '' === $source ) {
 					// if same as thumbnails, then check if custom captions was set.
 					if ( isset( $foogallery_attachment->custom_captions ) && $foogallery_attachment->custom_captions ) {

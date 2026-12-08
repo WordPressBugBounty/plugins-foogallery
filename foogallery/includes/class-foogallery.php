@@ -104,7 +104,9 @@ class FooGallery extends stdClass {
 		}
 
 		//allow the settings to be overridden
-		return apply_filters( 'foogallery_settings_override', $settings, $this->gallery_template, $this );
+		$settings = apply_filters( 'foogallery_settings_override', $settings, $this->gallery_template, $this );
+
+		return foogallery_sanitize_thumbnail_dimension_settings( $settings );
 	}
 
 	/**
@@ -270,8 +272,8 @@ class FooGallery extends stdClass {
 	/**
 	 * Get a meta value using a full key
 	 *
-	 * @param $key
-	 * @param $default
+	 * @param string $key     Full settings key.
+	 * @param mixed  $default Default value. An array default requires an array value.
 	 *
 	 * @return mixed|null
 	 */
@@ -281,8 +283,12 @@ class FooGallery extends stdClass {
 		}
 
 		$value = array_key_exists( $key, $this->settings ) ? $this->settings[ $key ] : null;
+		if ( foogallery_is_thumbnail_dimension_field( $key ) ) {
+			$dimensions = foogallery_sanitize_thumbnail_dimensions( $value );
+			return $dimensions ? $dimensions + foogallery_sanitize_thumbnail_dimensions( $default ) : $default;
+		}
 
-		if ( $value === null ) {
+		if ( null === $value || ( is_array( $default ) && ! is_array( $value ) ) ) {
 			return $default;
 		}
 
@@ -295,6 +301,16 @@ class FooGallery extends stdClass {
 		}
 
 		return array_key_exists( $key, $this->settings );
+	}
+
+	/**
+	 * Replace the selected media and invalidate the loaded attachment objects.
+	 *
+	 * @param int[] $attachment_ids Selected attachment IDs.
+	 */
+	public function set_attachment_ids( $attachment_ids ) {
+		$this->attachment_ids = $attachment_ids;
+		$this->_attachments   = false;
 	}
 
 	/**
@@ -451,8 +467,8 @@ class FooGallery extends stdClass {
 	 * @return string
 	 */
 	public function safe_name() {
-		/* translators: %s: Value inserted at runtime. */
-		return empty( $this->name ) ? sprintf( __( '%s #%s', 'foogallery' ), foogallery_plugin_name(), $this->ID ) : $this->name;
+		/* translators: 1: Plugin name, 2: Gallery ID. */
+		return empty( $this->name ) ? sprintf( __( '%1$s #%2$s', 'foogallery' ), foogallery_plugin_name(), $this->ID ) : $this->name;
 	}
 
 	/**

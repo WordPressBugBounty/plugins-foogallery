@@ -154,7 +154,7 @@ if ( ! class_exists( 'FooGallery_Admin_Extensions' ) ) {
 
 			if ( ( 'download' === $action || 'activate' === $action || 'deactivate' === $action ) && $extension_slug ) {
 				$fatal_error_redirect = remove_query_arg( 'action' );
-				wp_redirect( add_query_arg( 'has_error', 'yes', $fatal_error_redirect ) ); // we'll override this later if the plugin can be included without fatal error
+				wp_safe_redirect( add_query_arg( 'has_error', 'yes', $fatal_error_redirect ) ); // we'll override this later if the plugin can be included without fatal error
 				ob_start();
 
 				switch ( $action ) {
@@ -188,7 +188,7 @@ if ( ! class_exists( 'FooGallery_Admin_Extensions' ) ) {
 
 				//redirect to this page, so the plugin can be properly activated/deactivated etc
 				if ( $redirect_url ) {
-					wp_redirect( $redirect_url );
+					wp_safe_redirect( $redirect_url );
 					die();
 				}
 			} else if ( $has_error ) {
@@ -208,7 +208,9 @@ if ( ! class_exists( 'FooGallery_Admin_Extensions' ) ) {
 				//then add a query arg for our message
 				$redirect_url = add_query_arg( 'show_message', 'yes', $redirect_url );
 
-				wp_redirect( $redirect_url );
+				if ( wp_safe_redirect( $redirect_url ) ) {
+					exit;
+				}
 			}
 		}
 	}

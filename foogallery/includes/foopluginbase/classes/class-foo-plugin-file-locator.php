@@ -89,6 +89,7 @@ if ( !class_exists( 'Foo_Plugin_File_Locator_v1' ) ) {
 		public function locate_file($filename) {
 
 			//allow the filename to be overridden
+			// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- FooGallery_Plugin initializes the framework with FOOGALLERY_SLUG; this hook is prefixed with that plugin slug at runtime.
 			$filename = apply_filters( $this->plugin_slug . '_locate_file_filename', $filename );
 
 			// No file found yet
@@ -109,8 +110,10 @@ if ( !class_exists( 'Foo_Plugin_File_Locator_v1' ) ) {
 			}
 
 			if ( $located ) {
+				// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- FooGallery_Plugin initializes the framework with FOOGALLERY_SLUG; this hook is prefixed with that plugin slug at runtime.
 				do_action( $this->plugin_slug . '_located_file', $filename, $located );
 			} else {
+				// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- FooGallery_Plugin initializes the framework with FOOGALLERY_SLUG; this hook is prefixed with that plugin slug at runtime.
 				do_action( $this->plugin_slug . '_not_located_file', $filename );
 			}
 
@@ -160,6 +163,7 @@ if ( !class_exists( 'Foo_Plugin_File_Locator_v1' ) ) {
 			 *
 			 * @param array $var Default is directory in child theme at index 1, parent theme at 10, and plugin at 100.
 			 */
+			// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- FooGallery_Plugin initializes the framework with FOOGALLERY_SLUG; this hook is prefixed with that plugin slug at runtime.
 			$locations = apply_filters( $this->plugin_slug . '_file_locator_pickup_locations', $locations );
 
 			// sort the file paths based on priority

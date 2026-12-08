@@ -227,6 +227,7 @@ class FooGallery_Divi5 {
 		ob_start();
 		// Render before the head so gallery-specific assets are already queued.
 		$markup = self::preview_gallery_markup( $id );
+		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- wp_enqueue_scripts is an existing WordPress core hook; keep its core name for compatibility.
 		do_action( 'wp_enqueue_scripts' );
 		echo '<!doctype html><html><head><meta charset="' . esc_attr( get_option( 'blog_charset' ) ) . '">';
 		wp_head();

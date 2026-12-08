@@ -45,6 +45,7 @@ if ( !function_exists( 'safe_get_from_request' ) ) {
 	 * @return mixed
 	 */
 	function safe_get_from_request($key, $default = null) {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only request accessor; action-specific nonce verification is performed by callers such as handle_extension_action() and the bulk-management AJAX handlers.
 		return foo_safe_get( $_REQUEST, $key, $default );
 	}
 }

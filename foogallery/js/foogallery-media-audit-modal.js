@@ -80,7 +80,7 @@
 						data.page.toLocaleString(),
 						data.pages.toLocaleString(),
 						data.total.toLocaleString()
-				  )
+					)
 				: sprintf(
 						/* translators: 1: page number, 2: page count, 3: total image/gallery entries. */
 						__(
@@ -90,7 +90,7 @@
 						data.page.toLocaleString(),
 						data.pages.toLocaleString(),
 						data.total.toLocaleString()
-				  );
+					);
 		}
 		return galleryFinding
 			? sprintf(
@@ -102,7 +102,7 @@
 						'foogallery'
 					),
 					data.total.toLocaleString()
-			  )
+				)
 			: sprintf(
 					/* translators: %s: total image/gallery entries. */
 					_n(
@@ -112,7 +112,7 @@
 						'foogallery'
 					),
 					data.total.toLocaleString()
-			  );
+				);
 	}
 
 	function PrimarySubject( { item, galleryFinding } ) {
@@ -286,11 +286,11 @@
 								? __(
 										'No affected galleries are recorded for this finding.',
 										'foogallery'
-								  )
+									)
 								: __(
 										'No affected images are recorded for this finding.',
 										'foogallery'
-								  )
+									)
 						),
 					el(
 						'ul',
@@ -310,11 +310,14 @@
 										className: 'fga-modal-thumbnail',
 										'aria-hidden': true,
 									},
-									el( 'span', {
-										className: galleryFinding
-											? 'dashicons dashicons-format-gallery'
-											: 'dashicons dashicons-format-image',
-									} ),
+									el(
+										'span',
+										window.FOOGALLERY.adminIconProps(
+											galleryFinding
+												? 'dashicons-format-gallery'
+												: 'dashicons-format-image'
+										)
+									),
 									item.image?.thumbnail &&
 										el( 'img', {
 											src: item.image.thumbnail,
@@ -395,11 +398,11 @@
 									? __(
 											'Affected galleries pages',
 											'foogallery'
-									  )
+										)
 									: __(
 											'Affected images pages',
 											'foogallery'
-									  ),
+										),
 							},
 							el(
 								Button,

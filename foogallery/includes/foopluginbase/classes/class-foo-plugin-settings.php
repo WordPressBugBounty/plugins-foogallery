@@ -81,6 +81,7 @@ if ( !class_exists( 'Foo_Plugin_Settings_v2_2' ) ) {
 			if ( !$this->has_tab( $tab_id ) ) {
 
 				//pre action
+				// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- FooGallery_Plugin initializes the framework with FOOGALLERY_SLUG; this hook is prefixed with that plugin slug at runtime.
 				do_action( $this->plugin_slug . '_admin_settings_before_tab', $tab_id, $title );
 
 				$tab = array(
@@ -91,6 +92,7 @@ if ( !class_exists( 'Foo_Plugin_Settings_v2_2' ) ) {
 				$this->_settings_tabs[$tab_id] = $tab;
 
 				//post action
+				// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- FooGallery_Plugin initializes the framework with FOOGALLERY_SLUG; this hook is prefixed with that plugin slug at runtime.
 				do_action( $this->plugin_slug . '_admin_settings_after_tab', $tab_id, $title );
 			}
 		}
@@ -118,6 +120,7 @@ if ( !class_exists( 'Foo_Plugin_Settings_v2_2' ) ) {
 			if ( !$this->has_section( $section_id ) ) {
 
 				//pre action
+				// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- FooGallery_Plugin initializes the framework with FOOGALLERY_SLUG; this hook is prefixed with that plugin slug at runtime.
 				do_action( $this->plugin_slug . '_admin_settings_before_section', $section_id, $title, $desc );
 
 				$section = array(
@@ -131,6 +134,7 @@ if ( !class_exists( 'Foo_Plugin_Settings_v2_2' ) ) {
 				add_settings_section( $section_id, $title, array( $this, 'echo_section_desc' ), $this->plugin_slug );
 
 				//post action
+				// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- FooGallery_Plugin initializes the framework with FOOGALLERY_SLUG; this hook is prefixed with that plugin slug at runtime.
 				do_action( $this->plugin_slug . '_admin_settings_after_section', $section_id, $title, $desc );
 			}
 		}
@@ -262,11 +266,13 @@ if ( !class_exists( 'Foo_Plugin_Settings_v2_2' ) ) {
 				$this->add_section( $section_id, foo_title_case( $section ) );
 			}
 
+			// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- FooGallery_Plugin initializes the framework with FOOGALLERY_SLUG; this hook is prefixed with that plugin slug at runtime.
 			do_action( $this->plugin_slug . '_admin_settings_before_setting', $args );
 
 			//add the setting!
 			add_settings_field( $id, $title, array( $this, 'render' ), $this->plugin_slug, $section_id, $field_args );
 
+			// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- FooGallery_Plugin initializes the framework with FOOGALLERY_SLUG; this hook is prefixed with that plugin slug at runtime.
 			do_action( $this->plugin_slug . '_admin_settings_after_setting', $args );
 		}
 
@@ -313,6 +319,7 @@ if ( !class_exists( 'Foo_Plugin_Settings_v2_2' ) ) {
 
 			$errors = get_settings_errors( $id );
 
+			// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- FooGallery_Plugin initializes the framework with FOOGALLERY_SLUG; this hook is prefixed with that plugin slug at runtime.
 			do_action( $this->plugin_slug . '_admin_settings_before_render_setting', $args );
 
 			// phpcs:disable WordPress.Security.EscapeOutput.OutputNotEscaped -- Form field generation with internal settings
@@ -410,14 +417,16 @@ if ( !class_exists( 'Foo_Plugin_Settings_v2_2' ) ) {
 					break;
 				case 'image':
 					echo '<input class="regular-text image-upload-url" type="text" id="' . $id . '" name="' . $this->plugin_slug . '[' . $id . ']" placeholder="' . $placeholder . '" value="' . esc_attr( $options[$id] ) . '" />';
-					echo '<input data-uploader-title="' . __('Select An Image', $this->plugin_slug) . '" data-link="' . $id . '" class="image-upload-button" type="button" name="upload_button" value="' . __( 'Select Image', $this->plugin_slug ) . '" />';
+					echo '<input data-uploader-title="' . __('Select An Image', $this->plugin_slug) . '" data-link="' . $id . '" class="image-upload-button" type="button" name="upload_button" value="' . __( 'Select Image', $this->plugin_slug ) . '" />'; // phpcs:ignore WordPress.WP.I18n.NonSingularStringLiteralDomain -- Shared FooPluginBase uses the owning plugin's text domain.
 					break;
 
 				default:
+					// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- FooGallery_Plugin initializes the framework with FOOGALLERY_SLUG; this hook is prefixed with that plugin slug at runtime.
 					do_action( $this->plugin_slug . '_admin_settings_custom_type_render_setting', $args );
 					break;
 			}
 
+			// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- FooGallery_Plugin initializes the framework with FOOGALLERY_SLUG; this hook is prefixed with that plugin slug at runtime.
 			do_action( $this->plugin_slug . '_admin_settings_after_render_setting', $args );
 
 			if ( is_array( $errors ) ) {
@@ -447,7 +456,7 @@ if ( !class_exists( 'Foo_Plugin_Settings_v2_2' ) ) {
 				add_settings_error(
 					'reset',
 					'reset_error',
-					__( 'Settings restored to default values', $this->plugin_slug ),
+					__( 'Settings restored to default values', $this->plugin_slug ), // phpcs:ignore WordPress.WP.I18n.NonSingularStringLiteralDomain -- Shared FooPluginBase uses the owning plugin's text domain.
 					'updated'
 				);
 
@@ -455,6 +464,7 @@ if ( !class_exists( 'Foo_Plugin_Settings_v2_2' ) ) {
 			}
 
 			if ( empty( $this->_settings ) ) {
+				// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- FooGallery_Plugin initializes the framework with FOOGALLERY_SLUG; this hook is prefixed with that plugin slug at runtime.
 				$settings = apply_filters( $this->plugin_slug . '_admin_settings', false );
 				$this->add_settings( $settings );
 			}

@@ -11,7 +11,9 @@
 
 		function ensureShared() {
 			const $fields = fields();
-			if ( $shared.length || ! $fields.length ) return;
+			if ( $shared.length || ! $fields.length ) {
+				return;
+			}
 			$shared = $(
 				'<input type="hidden" id="foogallery-shared-favorites">'
 			)
@@ -46,7 +48,11 @@
 
 		function refresh() {
 			const $field = field();
-			if ( $field.length && $shared.length && $field.val() !== $shared.val() ) {
+			if (
+				$field.length &&
+				$shared.length &&
+				$field.val() !== $shared.val()
+			) {
 				$field.val( $shared.val() );
 			}
 			const ids = new Set( String( $field.val() || '' ).split( ',' ) );
@@ -81,13 +87,20 @@
 					);
 					$button
 						.find( '.dashicons' )
-						.toggleClass( 'dashicons-star-filled', selected )
-						.toggleClass( 'dashicons-star-empty', ! selected );
+						.replaceWith(
+							window.FOOGALLERY.adminIcon(
+								selected
+									? 'dashicons-star-filled'
+									: 'dashicons-star-empty'
+							)
+						);
 				}
 			);
 		}
 
-		if ( $shared.length ) sync( $shared.val() || '' );
+		if ( $shared.length ) {
+			sync( $shared.val() || '' );
+		}
 		$( document )
 			.off( namespace )
 			.on( 'click' + namespace, button, function ( event ) {
@@ -144,7 +157,12 @@
 		$( 'body' )
 			.off( namespace )
 			.on(
-				'foogallery-attachments-changed' + namespace + ' foogallery-gallery-settings-loaded' + namespace + ' foogallery-gallery-template-changed' + namespace,
+				'foogallery-attachments-changed' +
+					namespace +
+					' foogallery-gallery-settings-loaded' +
+					namespace +
+					' foogallery-gallery-template-changed' +
+					namespace,
 				function () {
 					ensureShared();
 					window.setTimeout( refresh, 0 );

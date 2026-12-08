@@ -318,11 +318,79 @@ function foogallery_gallery_template_setting(  $key, $default = ''  ) {
 }
 
 /**
+ * Identify a thumbnail dimension field, including template-prefixed saved fields.
+ *
+ * @param mixed $key Field key.
+ * @return bool
+ */
+function foogallery_is_thumbnail_dimension_field(  $key  ) {
+    return is_string( $key ) && 1 === preg_match( '/(?:^|_)thumbnail_(?:dimensions|size)\\z/', $key );
+}
+
+/**
+ * Keep only the dimensions and crop flag that a thumbnail size field accepts.
+ *
+ * @param mixed $value Thumbnail size field value.
+ * @return array
+ */
+function foogallery_sanitize_thumbnail_dimensions(  $value  ) {
+    if ( !is_array( $value ) ) {
+        return array();
+    }
+    $dimensions = array();
+    foreach ( array('width', 'height') as $axis ) {
+        $size = $value[$axis] ?? null;
+        if ( is_int( $size ) && $size >= 0 || is_string( $size ) && ctype_digit( $size ) ) {
+            $dimensions[$axis] = $size;
+        }
+    }
+    if ( isset( $value['crop'] ) && in_array( $value['crop'], array(
+        false,
+        true,
+        0,
+        1,
+        '0',
+        '1'
+    ), true ) ) {
+        $dimensions['crop'] = $value['crop'];
+    }
+    return $dimensions;
+}
+
+/**
+ * Filter thumbnail size fields in a settings or render arguments array.
+ *
+ * @param mixed $settings Gallery settings or render arguments.
+ * @return mixed
+ */
+function foogallery_sanitize_thumbnail_dimension_settings(  $settings  ) {
+    if ( !is_array( $settings ) ) {
+        return $settings;
+    }
+    foreach ( $settings as $key => $value ) {
+        if ( !foogallery_is_thumbnail_dimension_field( $key ) ) {
+            continue;
+        }
+        // Masonry also uses this mobile alias for a scalar width.
+        if ( is_numeric( $value ) && in_array( $key, array('mobile_thumbnail_size', 'masonry_mobile_thumbnail_size'), true ) ) {
+            continue;
+        }
+        $dimensions = foogallery_sanitize_thumbnail_dimensions( $value );
+        if ( $dimensions ) {
+            $settings[$key] = $dimensions;
+        } else {
+            unset($settings[$key]);
+        }
+    }
+    return $settings;
+}
+
+/**
  * Read a gallery template setting without applying the mobile entitlement
  * boundary. Callers must first establish that a responsive variant is Free.
  *
  * @param string $key            Setting key.
- * @param mixed  $default_value  Default value.
+ * @param mixed  $default_value  Default value. An array default requires an array value.
  * @param string $declared_alias Optional declared responsive alias.
  * @return mixed
  */
@@ -332,25 +400,47 @@ function foogallery_gallery_template_setting_raw(  $key, $default_value = '', $d
     global $current_foogallery_template;
     $settings_key = "{$current_foogallery_template}_{$key}";
     $arguments_key = apply_filters( 'foogallery_gallery_template_argument_alias', $key, $current_foogallery_template );
-    if ( $current_foogallery_arguments && $arguments_key !== $key && array_key_exists( $arguments_key, $current_foogallery_arguments ) ) {
-        // Try to get the value from the arguments using the alias.
-        $value = $current_foogallery_arguments[$arguments_key];
-    } elseif ( $current_foogallery_arguments && '' !== $declared_alias && array_key_exists( $declared_alias, $current_foogallery_arguments ) ) {
-        // Try the alias declared by an explicitly Free responsive field.
-        $value = $current_foogallery_arguments[$declared_alias];
-    } elseif ( $current_foogallery_arguments && array_key_exists( $key, $current_foogallery_arguments ) ) {
-        // Try to get the value from the arguments using the original key.
-        $value = $current_foogallery_arguments[$key];
-    } elseif ( !empty( $current_foogallery ) && $current_foogallery->settings && array_key_exists( $settings_key, $current_foogallery->settings ) ) {
-        // Then get the value out of the saved gallery settings.
-        $value = $current_foogallery->settings[$settings_key];
-    } else {
-        // Otherwise set it to the default.
-        $value = $default_value;
+    $expects_array = is_array( $default_value );
+    $is_dimension = foogallery_is_thumbnail_dimension_field( $key );
+    $value = $default_value;
+    if ( isset( $current_foogallery->settings ) && is_array( $current_foogallery->settings ) && array_key_exists( $settings_key, $current_foogallery->settings ) ) {
+        $saved_value = $current_foogallery->settings[$settings_key];
+        if ( $is_dimension ) {
+            $dimensions = foogallery_sanitize_thumbnail_dimensions( $saved_value );
+            if ( $dimensions ) {
+                $value = $dimensions + foogallery_sanitize_thumbnail_dimensions( $default_value );
+            }
+        } elseif ( !$expects_array || is_array( $saved_value ) ) {
+            $value = $saved_value;
+        }
     }
-    $value = apply_filters( 'foogallery_gallery_template_setting-' . $key, $value );
+    if ( is_array( $current_foogallery_arguments ) ) {
+        $argument_keys = array(( $arguments_key !== $key ? $arguments_key : '' ), $declared_alias, $key);
+        foreach ( $argument_keys as $argument_key ) {
+            if ( '' === $argument_key || !array_key_exists( $argument_key, $current_foogallery_arguments ) ) {
+                continue;
+            }
+            $argument_value = $current_foogallery_arguments[$argument_key];
+            if ( $is_dimension ) {
+                $argument_value = foogallery_sanitize_thumbnail_dimensions( $argument_value );
+                if ( !$argument_value ) {
+                    continue;
+                }
+                $argument_value += foogallery_sanitize_thumbnail_dimensions( $value );
+            }
+            if ( !$expects_array || is_array( $argument_value ) ) {
+                $value = $argument_value;
+                break;
+            }
+        }
+    }
+    $filtered_value = apply_filters( 'foogallery_gallery_template_setting-' . $key, $value );
     // phpcs:ignore WordPress.NamingConventions.ValidHookName.UseUnderscores -- Existing public hook.
-    return $value;
+    if ( $is_dimension ) {
+        $dimensions = foogallery_sanitize_thumbnail_dimensions( $filtered_value );
+        return ( $dimensions ? $dimensions + foogallery_sanitize_thumbnail_dimensions( $value ) : $value );
+    }
+    return ( $expects_array && !is_array( $filtered_value ) ? $value : $filtered_value );
 }
 
 /**
@@ -432,9 +522,12 @@ function foogallery_add_submenu_page(
 /**
  * Returns all FooGallery galleries
  *
+ * @param array|false $excludes Gallery IDs to exclude.
+ * @param array|false $extra_args Additional get_posts arguments.
+ * @param bool        $prime_picker_caches Prime gallery posts and preview options for the editor picker.
  * @return FooGallery[] array of FooGallery galleries
  */
-function foogallery_get_all_galleries(  $excludes = false, $extra_args = false  ) {
+function foogallery_get_all_galleries(  $excludes = false, $extra_args = false, $prime_picker_caches = false  ) {
     $args = array(
         'post_type'     => FOOGALLERY_CPT_GALLERY,
         'post_status'   => array('publish', 'draft'),
@@ -450,6 +543,12 @@ function foogallery_get_all_galleries(  $excludes = false, $extra_args = false  
     $gallery_posts = get_posts( $args );
     if ( empty( $gallery_posts ) ) {
         return array();
+    }
+    if ( $prime_picker_caches ) {
+        // get_posts() intentionally skips its normal post cache for this helper.
+        // The picker also checks each post's type when resolving editor previews.
+        update_post_cache( $gallery_posts );
+        FooGallery_Previews::prime_gallery_preview_options( $gallery_posts );
     }
     update_meta_cache( 'post', wp_list_pluck( $gallery_posts, 'ID' ) );
     $galleries = array();
@@ -1577,8 +1676,10 @@ function foogallery_output_thumbnail_generation_results() {
             echo '<span style="color:#0c0">' . esc_html__( 'Thumbnail generation test ran successfully.', 'foogallery' ) . '</span>';
         } else {
             echo '<span style="color:#c00">' . esc_html__( 'Thumbnail generation test failed!', 'foogallery' ) . '</span>';
-            var_dump( $results['error'] );
-            var_dump( $results['file_info'] );
+            echo '<pre>' . esc_html( print_r( $results['error'], true ) ) . '</pre>';
+            // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_print_r -- Diagnostic formatter returns a string that is escaped for its HTML or textarea context before output.
+            echo '<pre>' . esc_html( print_r( $results['file_info'], true ) ) . '</pre>';
+            // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_print_r -- Diagnostic formatter returns a string that is escaped for its HTML or textarea context before output.
         }
     } catch ( Exception $e ) {
         echo 'Exception: ' . esc_html( $e->getMessage() );
@@ -1748,6 +1849,10 @@ function foogallery_uninstall() {
     delete_option( FOOGALLERY_OPTION_THUMB_TEST );
     delete_option( FOOGALLERY_EXTENSIONS_ACTIVATED_OPTIONS_KEY );
     delete_option( FOOGALLERY_EXTENSIONS_ERRORS_OPTIONS_KEY );
+    // Remove data left by the retired rating notice on full uninstall.
+    delete_option( 'foogallery_admin_rating_notice_dismiss' );
+    delete_option( 'foogallery_rating_eligibility' );
+    delete_option( 'foogallery_rating_eligibility_revision' );
     //let any extensions clean up after themselves
     do_action( 'foogallery_uninstall' );
 }
@@ -2327,11 +2432,15 @@ if ( !function_exists( 'wp_get_raw_referer' ) ) {
      * @since 1.4.9
      * @return string|false Referer URL on success, false on failure.
      */
+    // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedFunctionFound -- Compatibility shim guarded by function_exists(); supported WordPress versions supply wp_get_raw_referer() themselves.
     function wp_get_raw_referer() {
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only core compatibility shim; it retrieves a referer and performs no action. Supported WordPress supplies this function.
         if ( !empty( $_REQUEST['_wp_http_referer'] ) ) {
+            // phpcs:ignore WordPress.Security.NonceVerification.Recommended,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Read-only core compatibility shim; it retrieves a referer and performs no action. Supported WordPress supplies this function. Mirrors the core raw-referer API; callers must validate the result. The function_exists() guard defers to core on supported WordPress.
             return wp_unslash( $_REQUEST['_wp_http_referer'] );
         } else {
             if ( !empty( $_SERVER['HTTP_REFERER'] ) ) {
+                // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Mirrors the core raw-referer API; callers must validate the result. The function_exists() guard defers to core on supported WordPress.
                 return wp_unslash( $_SERVER['HTTP_REFERER'] );
             }
         }
@@ -2840,6 +2949,34 @@ function foogallery_sanitize_javascript(  $input  ) {
     );
     $sanitized = preg_replace( $javascript_patterns, '', $input );
     return ( is_string( $sanitized ) ? $sanitized : '' );
+}
+
+/**
+ * Whether FooGallery may show promotions and asks in the WordPress admin.
+ *
+ * One switch for PRO upsells, trial offers and
+ * cross-promotions for other FooPlugins products. It follows the
+ * "Disable PRO Promotions" setting and the white-label settings that hide the
+ * Account and Pricing menus.
+ *
+ * Informational screens such as the Features page and the Help page's PRO tab
+ * keep listing PRO features when this returns false; they only drop their
+ * trial and upgrade buttons.
+ *
+ * @param string $context Where the promotion would show, for example 'editor',
+ *                        'features-page', 'help-page' or 'cross-promo'.
+ *
+ * @return bool
+ */
+function foogallery_can_show_promotions(  $context = ''  ) {
+    $allowed = 'on' !== foogallery_get_setting( 'pro_promo_disabled' ) && 'on' !== foogallery_get_setting( 'whitelabelling_hide_account_menu' ) && 'on' !== foogallery_get_setting( 'whitelabelling_hide_pricing_menu' );
+    /**
+     * Filters whether a FooGallery promotion may show.
+     *
+     * @param bool   $allowed Whether promotions are allowed by the site settings.
+     * @param string $context Where the promotion would show.
+     */
+    return (bool) apply_filters( 'foogallery_can_show_promotions', $allowed, sanitize_key( $context ) );
 }
 
 /**
@@ -3810,6 +3947,7 @@ function foogallery_get_roles_and_higher(  $role  ) {
 function foogallery__(  $translation, $domain = 'foogallery'  ) {
     if ( did_action( 'init' ) ) {
         return __( $translation, $domain );
+        // phpcs:ignore WordPress.WP.I18n.NonSingularStringLiteralDomain,WordPress.WP.I18n.NonSingularStringLiteralText -- The wrapper accepts caller-provided text and domain; literal foogallery__() calls are registered for translation extraction.
     }
     return $translation;
 }
@@ -4048,7 +4186,7 @@ function foogallery_is_rest_request() {
         return false;
     }
     // Must be targeting a REST route (sanity check)
-    $uri = $_SERVER['REQUEST_URI'] ?? '';
+    $uri = ( isset( $_SERVER['REQUEST_URI'] ) && is_string( $_SERVER['REQUEST_URI'] ) ? sanitize_url( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : '' );
     if ( strpos( $uri, '/' . rest_get_url_prefix() . '/' ) === false ) {
         return false;
     }
@@ -4064,8 +4202,8 @@ function foogallery_is_rest_request_from_admin() {
     if ( !foogallery_is_rest_request() ) {
         return false;
     }
-    // Must have an admin referer
-    $ref = $_SERVER['HTTP_REFERER'] ?? '';
+    // Presentation hint only; preview access is checked per gallery by FooGallery_Previews.
+    $ref = ( isset( $_SERVER['HTTP_REFERER'] ) && is_string( $_SERVER['HTTP_REFERER'] ) ? sanitize_url( wp_unslash( $_SERVER['HTTP_REFERER'] ) ) : '' );
     if ( empty( $ref ) ) {
         return false;
     }

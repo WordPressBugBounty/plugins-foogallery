@@ -289,7 +289,7 @@
 								: __(
 										'The operation could not be completed. Reload this page before trying again.',
 										'foogallery'
-								  )
+									)
 						);
 						previewActive.current = false;
 						return;
@@ -377,7 +377,7 @@
 							: __(
 									'The response was interrupted. The operation may have completed; reload this page to check. A timed-out report may already have reached the service.',
 									'foogallery'
-							  )
+								)
 					);
 				} )
 				.always( () => {
@@ -505,10 +505,12 @@
 								className: 'foogallery-usage-enabled',
 								role: 'status',
 							},
-							h( 'span', {
-								className: 'dashicons dashicons-yes-alt',
-								'aria-hidden': true,
-							} ),
+							h(
+								'span',
+								window.FOOGALLERY.adminIconProps(
+									'dashicons-yes-alt'
+								)
+							),
 							h(
 								'strong',
 								null,

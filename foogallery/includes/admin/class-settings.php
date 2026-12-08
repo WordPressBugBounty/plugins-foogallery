@@ -42,6 +42,12 @@ if ( ! class_exists( 'FooGallery_Admin_Settings' ) ) {
 			if ( is_array( $value ) && array_key_exists( 'custom_css', $value ) ) {
 				$value['custom_css'] = foogallery_sanitize_code( $value['custom_css'] );
 			}
+			// "Force Hide Trial Notice" is no longer on the settings screen. Keep a stored
+			// "on" so saving the form does not bring the trial status banner back.
+			if ( is_array( $value ) && is_array( $old_value ) && ! array_key_exists( 'force_hide_trial', $value )
+				&& isset( $old_value['force_hide_trial'] ) && 'on' === $old_value['force_hide_trial'] ) {
+				$value['force_hide_trial'] = 'on';
+			}
 			return $value;
 		}
 
@@ -281,8 +287,8 @@ if ( ! class_exists( 'FooGallery_Admin_Settings' ) ) {
 				$settings[] = array(
 					'id'    => 'thumb_image_library',
 					'title' => __( 'Thumbnail Image Library', 'foogallery' ),
-					/* translators: %s: Value inserted at runtime. */
-					'desc'  => sprintf( __( 'Currently active : %s.<br />Imagick supported : %s.<br />GD supported : %s.', 'foogallery' ), '<strong>' . $image_editor . '</strong>', $imagick_supported, $gd_supported ),
+					/* translators: 1: Active image library, 2: Imagick availability, 3: GD availability. */
+					'desc'  => sprintf( __( 'Currently active : %1$s.<br />Imagick supported : %2$s.<br />GD supported : %3$s.', 'foogallery' ), '<strong>' . $image_editor . '</strong>', $imagick_supported, $gd_supported ),
 					'type'  => 'html',
 					'tab'   => 'thumb'
 				);
@@ -370,8 +376,8 @@ if ( ! class_exists( 'FooGallery_Admin_Settings' ) ) {
 				$settings[] = array(
 					'id'    => 'thumb_generation_test',
 					'title' => __( 'Thumbnail Generation Test', 'foogallery' ),
-					/* translators: %s: Value inserted at runtime. */
-					'desc'  => sprintf( __( 'Test to see if %s can generate the thumbnails it needs. %s', 'foogallery' ), foogallery_plugin_name(), $thumb_test_html ),
+					/* translators: 1: Plugin name, 2: Thumbnail test button HTML. */
+					'desc'  => sprintf( __( 'Test to see if %1$s can generate the thumbnails it needs. %2$s', 'foogallery' ), foogallery_plugin_name(), $thumb_test_html ),
 					'type'  => 'thumb_generation_test',
 					'tab'   => 'thumb'
 				);
@@ -446,7 +452,7 @@ if ( ! class_exists( 'FooGallery_Admin_Settings' ) ) {
 			$settings[] = array(
 				'id'      => 'language_carousel_previous_text',
 				'title'   => __( 'Carousel "Previous" Text', 'foogallery' ),
-				'desc'    => __( 'The text that is shown when you hover over the previous arrow in the carousel.'), 
+				'desc'    => __( 'The text that is shown when you hover over the previous arrow in the carousel.', 'foogallery'),
 				'type'    => 'text',
 				'default' => __( 'Previous', 'foogallery' ),
 				'section' => __( 'Carousel Template', 'foogallery' ),
@@ -456,7 +462,7 @@ if ( ! class_exists( 'FooGallery_Admin_Settings' ) ) {
 			$settings[] = array(
 				'id'      => 'language_carousel_next_text',
 				'title'   => __( 'Carousel "Next" Text', 'foogallery' ),
-				'desc'    => __( 'The text that is shown when you hover over the next arrow in the carousel.'), 
+				'desc'    => __( 'The text that is shown when you hover over the next arrow in the carousel.', 'foogallery'),
 				'type'    => 'text',
 				'default' => __( 'Next', 'foogallery' ),
 				'section' => __( 'Carousel Template', 'foogallery' ),
@@ -466,7 +472,7 @@ if ( ! class_exists( 'FooGallery_Admin_Settings' ) ) {
 			$settings[] = array(
 				'id'      => 'language_carousel_bullet_text',
 				'title'   => __( 'Carousel "Bullet" Text', 'foogallery' ),
-				'desc'    => __( 'The text that is shown when you hover over the bullet in the carousel.'), 
+				'desc'    => __( 'The text that is shown when you hover over the bullet in the carousel.', 'foogallery'),
 				'type'    => 'text',
 				'default' => __( 'Item {ITEM}', 'foogallery' ),
 				'section' => __( 'Carousel Template', 'foogallery' ),
@@ -476,7 +482,7 @@ if ( ! class_exists( 'FooGallery_Admin_Settings' ) ) {
 			$settings[] = array(
 				'id'      => 'language_carousel_bullet_active_text',
 				'title'   => __( 'Carousel "Bullet" Active Text', 'foogallery' ),
-				'desc'    => __( 'The text that is shown when you hover over the bullet in the carousel that is currently active.'), 
+				'desc'    => __( 'The text that is shown when you hover over the bullet in the carousel that is currently active.', 'foogallery'),
 				'type'    => 'text',
 				'default' => __( 'Item {ITEM} - Current', 'foogallery' ),
 				'section' => __( 'Carousel Template', 'foogallery' ),
@@ -578,17 +584,6 @@ if ( ! class_exists( 'FooGallery_Admin_Settings' ) ) {
 					'type'    => 'checkbox',
 					'tab'     => 'advanced',
 					'section' => __( 'Troubleshooting & Legacy Support', 'foogallery' ),
-				);
-			}
-
-			if ( !foogallery_is_pro() ) {
-				$settings[] = array(
-					'id'      => 'force_hide_trial',
-					'title'   => __( 'Force Hide Trial Notice', 'foogallery' ),
-					'desc'    => __( 'Permanently hide the trial notice in the WordPress admin.', 'foogallery' ),
-					'type'    => 'checkbox',
-					'tab'     => 'advanced',
-					'section' => __( 'WordPress Admin', 'foogallery' ),
 				);
 			}
 
@@ -738,7 +733,6 @@ if ( ! class_exists( 'FooGallery_Admin_Settings' ) ) {
 				'wordpress_admin' => array(
 					'name'     => __( 'WordPress Admin', 'foogallery' ),
 					'settings' => array(
-						'force_hide_trial',
 						'pro_promo_disabled',
 						'demo_content',
 					),
@@ -992,7 +986,7 @@ if ( ! class_exists( 'FooGallery_Admin_Settings' ) ) {
 			$message = sprintf(
 				/* translators: %s: Value inserted at runtime. */
 				_n(
-					'1 gallery successfully cleared of cached thumbnails.',
+					'%s gallery successfully cleared of cached thumbnails.',
 					'%s galleries successfully cleared of cached thumbnails.',
 					$gallery_clear_count,
 					'foogallery'
@@ -1075,7 +1069,7 @@ if ( ! class_exists( 'FooGallery_Admin_Settings' ) ) {
 			$message = sprintf(
 				/* translators: %s: Value inserted at runtime. */
 				_n(
-					'1 gallery successfully updated to use the default retina settings.',
+					'%s gallery successfully updated to use the default retina settings.',
 					'%s galleries successfully updated to use the default retina settings.',
 					$gallery_update_count,
 					'foogallery'
@@ -1147,7 +1141,7 @@ if ( ! class_exists( 'FooGallery_Admin_Settings' ) ) {
 					$custom_js = '/*
 * FooGallery Custom Javascript
 * This file is created by adding custom JS on FooGallery Settings page in wp-admin
-* Created : ' . date( 'j M Y, g:i a', time() ) . '
+* Created : ' . gmdate( 'j M Y, g:i a', time() ) . '
 */
 
 '. $custom_js;
@@ -1167,7 +1161,7 @@ if ( ! class_exists( 'FooGallery_Admin_Settings' ) ) {
 					$custom_css = '/*
 * FooGallery Custom CSS
 * This file is created by adding custom CSS on FooGallery Settings page in wp-admin
-* Created : ' . date( 'j M Y, g:i a', time() ) . '
+* Created : ' . gmdate( 'j M Y, g:i a', time() ) . '
 */
 
 '. $custom_css;

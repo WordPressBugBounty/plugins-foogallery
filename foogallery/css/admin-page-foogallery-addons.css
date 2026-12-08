@@ -1,0 +1,5 @@
+/* Keep the add-on actions above the card's full-size details link. */
+/* stylelint-disable-next-line selector-id-pattern -- Freemius owns this ID. */
+#fs_addons .fs-card .fs-cta .button-group {
+	z-index: 10;
+}

@@ -100,7 +100,7 @@ class FooGallery_Admin_Usage_Onboarding {
 		if ( ! current_user_can( 'manage_options' ) || is_network_admin() || ! is_array( $activation_state ) || ! empty( $activation_state['is_network_level_activation'] ) || ! empty( $activation_state['is_pending_activation'] ) ) {
 			return false;
 		}
-		$status = FooGallery_Usage::instance()->status();
+		$status = FooGallery_Usage::instance()->decision_status();
 		return $status['available'] && empty( $status['gate'] ) && ( self::is_explicit_optin_screen() || ( ! $status['consent'] && ! $status['dismissed'] ) );
 	}
 
@@ -113,7 +113,7 @@ class FooGallery_Admin_Usage_Onboarding {
 		if ( ! $this->should_offer( $activation_state ) ) {
 			return;
 		}
-		$status = FooGallery_Usage::instance()->status();
+		$status = FooGallery_Usage::instance()->decision_status();
 		?>
 		<div id="foogallery-usage-onboarding" hidden class="fs-permission-description" data-consented="<?php echo $status['consent'] ? 'true' : 'false'; ?>">
 			<span><strong><?php esc_html_e( 'Share FooGallery Features (optional)', 'foogallery' ); ?></strong></span>

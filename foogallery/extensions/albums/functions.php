@@ -280,6 +280,7 @@ function foogallery_album_gallery_description_html( $gallery ) {
 		return '';
 	}
 
+	// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- the_content is an existing WordPress core hook; keep its core name for compatibility.
 	$description = apply_filters( 'the_content', $gallery->_post->post_content );
 
 	return wp_kses_post( $description );

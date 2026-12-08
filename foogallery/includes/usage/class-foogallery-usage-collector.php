@@ -219,14 +219,14 @@ class FooGallery_Usage_Collector {
 				$video_ids[ $post['ID'] ] = true; }
 		}
 		$video_key  = defined( 'FOOGALLERY_VIDEO_POST_META' ) ? FOOGALLERY_VIDEO_POST_META : '_foogallery_video_data';
-		$keys       = array( $video_key, '_foovideo_video_data', '_foogallery_override_type', '_foogallery_color_rgb', '_foogallery_color_hue', '_foogallery_color_sat', '_foogallery_color_light', '_foogallery_color_index', '_foogallery_color_pallete' );
+		$keys       = array( $video_key, '_foogallery_override_type', '_foogallery_color_rgb', '_foogallery_color_hue', '_foogallery_color_sat', '_foogallery_color_light', '_foogallery_color_index', '_foogallery_color_pallete' );
 		$keyholders = implode( ',', array_fill( 0, count( $keys ), '%s' ) );
 		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders -- IN placeholders are generated solely from fixed %d/%s tokens; values are passed separately.
 		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT post_id,meta_key,CASE WHEN meta_key='_foogallery_override_type' THEN LEFT(meta_value,20) ELSE (LENGTH(meta_value)>0) END AS evidence FROM {$wpdb->postmeta} WHERE post_id IN ($placeholders) AND meta_key IN ($keyholders)", array_merge( $ids, $keys ) ), ARRAY_A );
 		foreach ( $rows as $row ) {
 			if ( 0 === strpos( $row['meta_key'], '_foogallery_color_' ) && $row['evidence'] ) {
 				$scan['attachment_color'] = true; }
-			if ( ( in_array( $row['meta_key'], array( $video_key, '_foovideo_video_data' ), true ) && $row['evidence'] ) || ( '_foogallery_override_type' === $row['meta_key'] && 'video' === $row['evidence'] ) ) {
+			if ( ( $video_key === $row['meta_key'] && $row['evidence'] ) || ( '_foogallery_override_type' === $row['meta_key'] && 'video' === $row['evidence'] ) ) {
 				$video_ids[ $row['post_id'] ] = true; }
 		}
 		$scan['attachment_video'] = $scan['attachment_video'] || ! empty( $video_ids );

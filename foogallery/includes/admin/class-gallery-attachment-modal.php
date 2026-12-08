@@ -136,7 +136,6 @@ if ( ! class_exists( 'FooGallery_Admin_Gallery_Attachment_Modal' ) ) {
                 'next_slide' => $modal_data['next_slide'],
                 'next_img_id' => $modal_data['next_img_id'],
                 'prev_img_id' => $modal_data['prev_img_id'],
-                'override_thumbnail' => $modal_data['foogallery_override_thumbnail'],
                 'current_tab' => $modal_data['current_tab']
             ) );
 		}
@@ -173,9 +172,9 @@ if ( ! class_exists( 'FooGallery_Admin_Gallery_Attachment_Modal' ) ) {
 					<div class="media-modal-content">
 						<div class="edit-attachment-frame mode-select hide-menu hide-router">
 							<div class="edit-media-header">
-								<button title="<?php esc_attr_e( 'Edit previous attachment in the gallery', 'foogallery' ); ?>" class="left dashicons"><span class="screen-reader-text"><?php esc_html_e( 'Edit previous attachment in the gallery', 'foogallery' ); ?></span></button>
-								<button title="<?php esc_attr_e( 'Edit next attachment in the gallery', 'foogallery' ); ?>" class="right dashicons"><span class="screen-reader-text"><?php esc_html_e( 'Edit next attachment in the gallery', 'foogallery' ); ?></span></button>
-								<button type="button" class="media-modal-close"><span class="media-modal-icon"><span class="screen-reader-text"><?php esc_html_e('Close dialog', 'foogallery'); ?></span></span></button>
+								<button title="<?php esc_attr_e( 'Edit previous attachment in the gallery', 'foogallery' ); ?>" class="left dashicons"><?php echo foogallery_admin_icon_overlay( ( is_rtl() ? 'dashicons-arrow-right-alt2' : 'dashicons-arrow-left-alt2' ) . ' foogallery-native-modal' ); ?><span class="screen-reader-text"><?php esc_html_e( 'Edit previous attachment in the gallery', 'foogallery' ); ?></span></button>
+								<button title="<?php esc_attr_e( 'Edit next attachment in the gallery', 'foogallery' ); ?>" class="right dashicons"><?php echo foogallery_admin_icon_overlay( ( is_rtl() ? 'dashicons-arrow-left-alt2' : 'dashicons-arrow-right-alt2' ) . ' foogallery-native-modal' ); ?><span class="screen-reader-text"><?php esc_html_e( 'Edit next attachment in the gallery', 'foogallery' ); ?></span></button>
+								<button type="button" class="media-modal-close"><span class="media-modal-icon"><?php echo foogallery_admin_icon_overlay( 'dashicons-no-alt foogallery-native-modal' ); ?><span class="screen-reader-text"><?php esc_html_e('Close dialog', 'foogallery'); ?></span></span></button>
 							</div>
 							<div class="media-frame-title foogallery-modal-title">
                                 <h1><?php esc_html_e('Edit Attachment Details', 'foogallery'); ?></h1>
@@ -198,6 +197,7 @@ if ( ! class_exists( 'FooGallery_Admin_Gallery_Attachment_Modal' ) ) {
 		 * Save modal form data to database
 		 */
 		public function ajax_save_modal() {
+			// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- The nonce- and edit_post-checked dispatcher passes this array to the attachment save callbacks, which sanitize text/URLs, allowlist crop and EXIF fields, and cast IDs/dimensions before storage.
 			$foogallery = isset( $_POST['foogallery'] ) ? wp_unslash( $_POST['foogallery'] ) : array();
 
 			if ( ! is_array( $foogallery ) || empty( $foogallery ) ) {
@@ -455,14 +455,6 @@ if ( ! class_exists( 'FooGallery_Admin_Gallery_Attachment_Modal' ) ) {
 					}
 				}
 
-				if ( array_key_exists( 'override-thumbnail-id', $data ) ) {
-					$override_thumbnail_id = is_scalar( $data['override-thumbnail-id'] ) ? absint( $data['override-thumbnail-id'] ) : 0;
-					if ( $override_thumbnail_id > 0 ) {
-						update_post_meta( $img_id, 'foogallery_override_thumbnail', $override_thumbnail_id );
-					} else {
-						delete_post_meta( $img_id, 'foogallery_override_thumbnail' );
-					}
-				}
 			}
 		}
 
@@ -554,7 +546,7 @@ if ( ! class_exists( 'FooGallery_Admin_Gallery_Attachment_Modal' ) ) {
                     $modal_data['file_type'] = apply_filters( 'foogallery_attachment_modal_info_file_type', $attachment_post->post_mime_type );
                     $modal_data['author_id'] = intval( $attachment_post->post_author );
                     $modal_data['author_name'] = get_the_author_meta( 'display_name', $modal_data['author_id'] );
-                    $modal_data['post_date'] = date('F d, Y', strtotime( $attachment_post->post_date ) );
+                    $modal_data['post_date'] = gmdate('F d, Y', strtotime( $attachment_post->post_date ) );
                     $modal_data['img_title'] = $attachment_post->post_title;
                     $modal_data['caption'] = $attachment_post->post_excerpt;
                     $modal_data['description'] = $attachment_post->post_content;
@@ -601,6 +593,7 @@ if ( ! class_exists( 'FooGallery_Admin_Gallery_Attachment_Modal' ) ) {
                         $media_dims = "{$modal_data['meta']['width']}&nbsp;&times;&nbsp;{$modal_data['meta']['height']}";
                     }
                     /** This filter is documented in wp-admin/includes/media.php */
+                    // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- media_meta is an existing WordPress core hook; keep its core name for compatibility.
                     $modal_data['media_dims'] = apply_filters( 'media_meta', $media_dims, $attachment_post );
 
                     $modal_data['custom_url'] = get_post_meta( $attachment_id, '_foogallery_custom_url', true );
@@ -646,18 +639,6 @@ if ( ! class_exists( 'FooGallery_Admin_Gallery_Attachment_Modal' ) ) {
 
                 $modal_data['foogallery_crop_pos'] = get_post_meta( $attachment_id, 'foogallery_crop_pos', true );
 
-                $foogallery_override_thumbnail = get_post_meta( $attachment_id, '_foogallery_override_thumbnail', true );
-
-                if ( isset( $foogallery_override_thumbnail ) ) {
-
-                    $modal_data['foogallery_override_thumbnail'] = $foogallery_override_thumbnail;
-                    $modal_data['override_class'] = 'is-override-thumbnail';
-                    $alternate_thumb_img = wp_get_attachment_image_src( $foogallery_override_thumbnail );
-
-                    if ( is_array( $alternate_thumb_img ) && !empty( $alternate_thumb_img ) ) {
-                        $modal_data['alternate_img_src'] = $alternate_thumb_img[0];
-                    }
-                }
             }
 
 			return $modal_data;

@@ -2,10 +2,10 @@
 Contributors: fooplugins, bradvin, steveush
 Donate link: https://fooplugins.com
 Tags: gallery plugin, photo gallery, image gallery, masonry gallery, wordpress gallery plugin
-Requires at least: 6.8
+Requires at least: 6.9
 Requires PHP: 7.2
-Tested up to: 7.1
-Stable tag: 3.3.17
+Tested up to: 7.2
+Stable tag: 3.3.48
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -16,6 +16,7 @@ Create responsive photo, image and masonry galleries in WordPress with FooGaller
 = WordPress Gallery Plugin for Photo, Image & Masonry Galleries =
 
 FooGallery helps you create fast, responsive WordPress photo galleries, image galleries, masonry galleries, portfolio galleries, albums, and lightbox galleries using a drag-and-drop gallery builder. It is built for site owners, photographers, designers, bloggers, and agencies who need attractive galleries without custom code.
+
 https://www.youtube.com/watch?v=WNM6b1HUdog
 
 [FooGallery Home](https://fooplugins.com/foogallery-wordpress-gallery-plugin/)
@@ -362,6 +363,35 @@ The Patchstack team will assist you with verification, CVE assignment, and notif
 This update adds improved gallery previews, native Divi 5 integration and gallery display refinements, plus security fixes for public embeds and service connections.
 
 == Changelog ==
+
+= 3.3.48 =
+* Date Updated : 2 Dec 2026
+* Update : FooGallery now requires WordPress 6.9 or newer.
+* Update : Improved SQL performance in a number of ares in the plugin : gallery save, gallery listing, usage sharing, public galleries and more.
+* Update : Reduce database queries when opening the gallery picker on sites with many galleries.
+* Update : Removed the admin notice for rating FooGallery.
+* Update : WordPress 7.2 readiness: use native admin SVG icons where available, with Dashicons fallbacks on earlier WordPress versions.
+* Security : Hardened gallery and album rendering and media URL handling while preserving automatic startup for existing static galleries.
+* Security : Hardened rendering of pagination labels, filter labels, product messages and custom icons against unsafe markup.
+* Security : Strengthened authorization for gallery saves and isolated gallery previews to authorized editors.
+* Security : Escaped diagnostic output and validated extension redirect destinations.
+* Security : Excluded non-public attachments from public galleries when media is supplied through shortcode or block overrides.
+* Security : Only accept certain attributes in shortcode/block to avoid href overrides. Thanks to Harry Nguyen for responsibly reporting this issue.
+* Fix : "Download failed. Found" when installing add-ons from the FooGallery Add-Ons or Account page.
+* Fix : Resolved multiple add-on activation issues and redirects when downloading or activating add-ons.
+* Fix : The Disable PRO Promotions setting now covers promotions across the dashboard. Each user can also collapse the editor promotion.
+* Fix : Restored Freemius update downloads that redirect to secure storage.
+* Fix : Reuse unchanged gallery previews when switching between Manage Items and Gallery Preview.
+* Fix : Correct Left and Right alignment for Responsive and Portfolio galleries on RTL sites.
+* Fix : Prevented a fatal error when opening a page with a Divi 4 FooGallery module in the WordPress editor.
+* Fix : Improved handling of invalid gallery settings and thumbnail dimensions while preserving single-width settings in Masonry shortcodes.
+* Fix : Addressed various issues flagged by WordPress Plugin Check.
+
+= 3.3.38 =
+
+* Date Updated : 19 Nov 2026
+* Update : License & Trial now shows paid license status, explains renewal when installed PRO features remain available after expiry, and links to Getting Started on sites without galleries.
+* Fix : Follow secure download redirects so FooGallery PRO and FooBox PRO can update through WordPress.
 
 = 3.3.37 =
 

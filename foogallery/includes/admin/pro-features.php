@@ -21,7 +21,7 @@ return array(
 		'link'        => 'https://fooplugins.com/foogallery-wordpress-gallery-plugin/',
 		'utm_content' => 'mobile_settings',
 		'link_text'   => foogallery__( 'Learn More', 'foogallery' ),
-		'image'       => FOOGALLERY_URL . 'assets/img/foogallery-admin-help-pro-mobile-settings.png',
+		'image'       => 'https://assets.fooplugins.com/foogallery/plugin/foogallery-admin-help-pro-mobile-settings.webp',
 		'plan'        => FOOGALLERY_PRO_PLAN_STARTER,
 		'plans'       => array( FOOGALLERY_PRO_PLAN_STARTER, FOOGALLERY_PRO_PLAN_EXPERT, FOOGALLERY_PRO_PLAN_COMMERCE ),
 	),

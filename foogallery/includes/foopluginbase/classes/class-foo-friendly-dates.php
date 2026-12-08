@@ -20,6 +20,7 @@ Example :
 if ( !class_exists( 'Foo_Friendly_Dates_v1' ) ) {
 
 	if ( !function_exists( '__' ) ) {
+		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedFunctionFound -- Fallback is guarded by function_exists(); WordPress already defines __(), so the framework does not replace it.
 		function __( $text, $domain = '' ) {
 			return $text;
 		}
@@ -49,7 +50,7 @@ if ( !class_exists( 'Foo_Friendly_Dates_v1' ) ) {
 		 */
 		public function set_compare_timestamp( $compare_timestamp ) {
 			$this->current_timestamp     = $compare_timestamp;
-			$this->current_timestamp_day = mktime( 0, 0, 0, date( 'n', $compare_timestamp ), date( 'j', $compare_timestamp ), date( 'Y', $compare_timestamp ) );
+			$this->current_timestamp_day = gmmktime( 0, 0, 0, gmdate( 'n', $compare_timestamp ), gmdate( 'j', $compare_timestamp ), gmdate( 'Y', $compare_timestamp ) );
 		}
 
 		/**
@@ -65,7 +66,7 @@ if ( !class_exists( 'Foo_Friendly_Dates_v1' ) ) {
 			if ( empty( $timestamp ) ) return '';
 
 			$event_timestamp     = is_string( $timestamp ) ? strtotime( $timestamp ) : $timestamp;
-			$event_timestamp_day = mktime( 0, 0, 0, date( "n", $event_timestamp ), date( "j", $event_timestamp ), date( "Y", $event_timestamp ) );
+			$event_timestamp_day = gmmktime( 0, 0, 0, gmdate( "n", $event_timestamp ), gmdate( "j", $event_timestamp ), gmdate( "Y", $event_timestamp ) );
 
 			//check for today
 			if ( $event_timestamp_day === $this->current_timestamp_day ) {
@@ -99,10 +100,10 @@ if ( !class_exists( 'Foo_Friendly_Dates_v1' ) ) {
 				}
 
 				//calculate the event month
-				$event_month   = intval( (date( 'Y', $event_timestamp_day ) * 12) + date( 'm', $event_timestamp_day ) );
+				$event_month   = intval( (gmdate( 'Y', $event_timestamp_day ) * 12) + gmdate( 'm', $event_timestamp_day ) );
 
 				//calculate the current month
-				$current_month = intval( (date( 'Y', $this->current_timestamp_day ) * 12) + date( 'm', $this->current_timestamp_day ) );
+				$current_month = intval( (gmdate( 'Y', $this->current_timestamp_day ) * 12) + gmdate( 'm', $this->current_timestamp_day ) );
 
 				//calculate month difference
 				$months = abs( $event_month - $current_month );
@@ -133,8 +134,8 @@ if ( !class_exists( 'Foo_Friendly_Dates_v1' ) ) {
 
 		protected function calcMonthDiff() {
 
-			$event_month   = intval( (date( 'Y', $this->event_timestamp_day ) * 12) + date( 'm', $this->event_timestamp_day ) );
-			$current_month = intval( (date( 'Y', $this->current_timestamp_day ) * 12) + date( 'm', $this->current_timestamp_day ) );
+			$event_month   = intval( (gmdate( 'Y', $this->event_timestamp_day ) * 12) + gmdate( 'm', $this->event_timestamp_day ) );
+			$current_month = intval( (gmdate( 'Y', $this->current_timestamp_day ) * 12) + gmdate( 'm', $this->current_timestamp_day ) );
 			$month_diff    = abs( $event_month - $current_month );
 
 			return $month_diff;

@@ -29,28 +29,40 @@ class FooGallery_Usage_Scheduler {
 			$this->send(); }
 	}
 
-	/** Repair a single weekly trigger only while current consent permits it. */
+	/**
+	 * Repair a single weekly trigger only while current consent permits it.
+	 *
+	 * @return bool Whether a weekly trigger is scheduled.
+	 */
 	public function ensure_weekly() {
-		if ( $this->permitted() ) {
-			$state = FooGallery_Usage_State::get();
-			$due   = 'idle' === $state['phase'] && $state['next_collection'] > time() ? (int) $state['next_collection'] : time() + WEEK_IN_SECONDS;
-			FooGallery_Jobs::schedule( 'foogallery_usage_weekly_action', array(), 'foogallery-improve', $due, WEEK_IN_SECONDS );
+		if ( ! $this->permitted() ) {
+			return false;
 		}
+		$state = FooGallery_Usage_State::get();
+		$due   = 'idle' === $state['phase'] && $state['next_collection'] > time() ? (int) $state['next_collection'] : time() + WEEK_IN_SECONDS;
+		return FooGallery_Jobs::pending( 'foogallery_usage_weekly_action', 'foogallery-improve', array() )
+			|| FooGallery_Jobs::schedule( 'foogallery_usage_weekly_action', array(), 'foogallery-improve', $due, WEEK_IN_SECONDS );
 	}
 
-	/** Recover lost continuation/retry actions without launching an idle collection. */
+	/**
+	 * Recover lost continuation/retry actions without launching an idle collection.
+	 *
+	 * @return bool Whether the required work is scheduled.
+	 */
 	public function repair() {
 		if ( ! $this->permitted() ) {
-			return; }
-		$this->ensure_weekly();
-		$s = FooGallery_Usage_State::get();
+			return false;
+		}
+		$weekly_scheduled = $this->ensure_weekly();
+		$s               = FooGallery_Usage_State::get();
 		if ( is_array( $s['outbox'] ) ) {
 			if ( ! FooGallery_Jobs::pending( 'foogallery_usage_send_action' ) ) {
-				FooGallery_Jobs::schedule( 'foogallery_usage_send_action', array( (int) $s['epoch'], (int) $s['outbox']['sequence'], wp_generate_uuid4() ), 'foogallery-improve', max( time(), (int) $s['next_attempt'] ) );
+				return FooGallery_Jobs::schedule( 'foogallery_usage_send_action', array( (int) $s['epoch'], (int) $s['outbox']['sequence'], wp_generate_uuid4() ), 'foogallery-improve', max( time(), (int) $s['next_attempt'] ) ) && $weekly_scheduled;
 			}
 		} elseif ( ( get_option( FooGallery_Usage_State::SCAN ) || 'collecting' === $s['phase'] ) && ! FooGallery_Jobs::pending( 'foogallery_usage_collect_action' ) ) {
-			$this->schedule_collection();
+			return $this->schedule_collection() && $weekly_scheduled;
 		}
+		return $weekly_scheduled;
 	}
 
 	/** A weekly tick must not replace an active collection or exact outbox. */

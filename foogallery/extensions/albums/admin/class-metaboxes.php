@@ -177,6 +177,7 @@ if ( ! class_exists( 'FooGallery_Admin_Album_MetaBoxes' ) ) {
 				}
 
 				$custom_css = foogallery_sanitize_full( isset( $_POST[FOOGALLERY_META_CUSTOM_CSS] ) ?
+					// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- foogallery_sanitize_full() calls foogallery_sanitize_html(), which applies wp_kses_post(), before this value is saved.
 					$_POST[FOOGALLERY_META_CUSTOM_CSS] : '' );
 
 				if ( empty( $custom_css ) ) {
@@ -280,6 +281,7 @@ if ( ! class_exists( 'FooGallery_Admin_Album_MetaBoxes' ) ) {
 						?>
 						<li class="foogallery-pile">
 							<div class="foogallery-gallery-select landscape<?php echo esc_attr( $selected ); ?>" data-foogallery-id="<?php echo esc_attr( $gallery->ID ); ?>">
+								<?php echo foogallery_admin_icon_overlay( 'dashicons-yes foogallery-native-selection' ); ?>
 								<div style="display: table;">
 									<div style="display: table-cell; vertical-align: middle; text-align: center;">
 										<img src="<?php echo esc_url( $img_src ); ?>" alt="<?php echo esc_attr( $image_alt ); ?>"/>
@@ -292,7 +294,7 @@ if ( ! class_exists( 'FooGallery_Admin_Album_MetaBoxes' ) ) {
 								<a class="info foogallery-album-info" href="#"
 								   title="<?php esc_html_e( 'Edit Album Info', 'foogallery' ); ?>"
 								   data-gallery-title="<?php echo esc_attr( $title ); ?>"
-								   data-gallery-id="<?php echo esc_attr( $gallery->ID ); ?>"><span class="dashicons dashicons-info"></span>
+								   data-gallery-id="<?php echo esc_attr( $gallery->ID ); ?>"><?php echo foogallery_admin_icon( 'dashicons-info' ); ?>
                                 </a>
 							</div>
 						</li>
@@ -406,6 +408,7 @@ if ( ! class_exists( 'FooGallery_Admin_Album_MetaBoxes' ) ) {
 							<?php if ( isset($field['type']) && 'help' == $field['type'] ) { ?>
 								<td colspan="2">
 									<div class="foogallery-help">
+										<?php echo foogallery_admin_icon_overlay( 'dashicons-editor-help foogallery-native-help' ); ?>
 										<?php echo wp_kses_post( $field['desc'] ); ?>
 									</div>
 								</td>
@@ -484,7 +487,9 @@ if ( ! class_exists( 'FooGallery_Admin_Album_MetaBoxes' ) ) {
 		 * @return array|false
 		 */
 		private function validate_gallery_details_ajax_context() {
+			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Both AJAX callers verify foogallery_album_gallery_details before invoking this context helper; it checks edit_post for the album and gallery.
 			$album_id      = isset( $_POST['foogallery_album_id'] ) ? absint( wp_unslash( $_POST['foogallery_album_id'] ) ) : 0;
+			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Both AJAX callers verify foogallery_album_gallery_details before invoking this context helper; it checks edit_post for the album and gallery.
 			$foogallery_id = isset( $_POST['foogallery_id'] ) ? absint( wp_unslash( $_POST['foogallery_id'] ) ) : 0;
 
 			if ( $album_id <= 0 || $foogallery_id <= 0 ) {
@@ -637,6 +642,7 @@ if ( ! class_exists( 'FooGallery_Admin_Album_MetaBoxes' ) ) {
 		}
 
 		public function gallery_details_save($field, $field_args, $gallery) {
+			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- ajax_save_gallery_details() verifies the album-details nonce and both edit_post capabilities before dispatching this save callback.
 			if ( ! isset( $_POST[$field] ) ) {
 				return;
 			}
@@ -646,6 +652,7 @@ if ( ! class_exists( 'FooGallery_Admin_Album_MetaBoxes' ) ) {
 					return;
 				}
 
+				// phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- ajax_save_gallery_details() verifies the album-details nonce and both edit_post capabilities before dispatching this save callback. The value is type-checked and passed through wp_kses_post() immediately below before wp_update_post().
 				$value = wp_unslash( $_POST[$field] );
 				$value = is_scalar( $value ) ? wp_kses_post( (string) $value ) : '';
 
@@ -664,6 +671,7 @@ if ( ! class_exists( 'FooGallery_Admin_Album_MetaBoxes' ) ) {
 			}
 
 			if ( 'custom_url' === $field || 'custom_target' === $field ) {
+				// phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- ajax_save_gallery_details() verifies the album-details nonce and both edit_post capabilities before dispatching this save callback. Only custom_url and custom_target reach this branch; esc_url_raw() or sanitize_key() is applied below before update_post_meta().
 				$value = wp_unslash( $_POST[$field] );
 
 				if ( 'custom_url' === $field ) {

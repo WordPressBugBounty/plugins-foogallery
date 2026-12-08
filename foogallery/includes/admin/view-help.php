@@ -4,51 +4,76 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by FooGallery_Admin_Menu::foogallery_help(); this variable is local to the rendering function, not a new global.
 $instance = FooGallery_Plugin::get_instance();
+// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by FooGallery_Admin_Menu::foogallery_help(); this variable is local to the rendering function, not a new global.
 $info = $instance->get_plugin_info();
 
+// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by FooGallery_Admin_Menu::foogallery_help(); this variable is local to the rendering function, not a new global.
 $logo = FOOGALLERY_URL . 'assets/logo.png?v=2';
 
+// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by FooGallery_Admin_Menu::foogallery_help(); this variable is local to the rendering function, not a new global.
 $plugin_name = foogallery_plugin_name();
+// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by FooGallery_Admin_Menu::foogallery_help(); this variable is local to the rendering function, not a new global.
 $fooplugins_url = foogallery_admin_url( 'https://fooplugins.com/', 'help' );
+// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by FooGallery_Admin_Menu::foogallery_help(); this variable is local to the rendering function, not a new global.
 $plugin_url = foogallery_admin_url( 'https://fooplugins.com/foogallery-wordpress-gallery-plugin/', 'help' );
+// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by FooGallery_Admin_Menu::foogallery_help(); this variable is local to the rendering function, not a new global.
 $support_url = foogallery_admin_url( 'https://fooplugins.link/support/', 'help' );
+// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by FooGallery_Admin_Menu::foogallery_help(); this variable is local to the rendering function, not a new global.
 $plans_url = foogallery_admin_url( 'https://fooplugins.com/foogallery-wordpress-gallery-plugin/compare-plans/', 'help' );
+// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by FooGallery_Admin_Menu::foogallery_help(); this variable is local to the rendering function, not a new global.
 $support_link = sprintf( '<a href="%s" target="_blank">%s</a>', $support_url, __( 'open a support ticket', 'foogallery' ) );
 /* translators: %s: Value inserted at runtime. */
-$support_text = sprintf( __('Still stuck? Please %s and we will help!', 'foogallery'), $support_link );
+$support_text = sprintf( __('Still stuck? Please %s and we will help!', 'foogallery'), $support_link ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by FooGallery_Admin_Menu::foogallery_help(); this variable is local to the rendering function, not a new global.
 
+// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by FooGallery_Admin_Menu::foogallery_help(); this variable is local to the rendering function, not a new global.
 $fooplugins_link = sprintf( '<a href="%s" target="_blank">%s</a>', $fooplugins_url, __( 'FooPlugins', 'foogallery' ) );
 /* translators: %s: Value inserted at runtime. */
 $link = sprintf('<a href="%s" target="_blank">%s</a>', $plugin_url, sprintf( __( 'Visit the %s Homepage', 'foogallery' ), $plugin_name ) );
 /* translators: %s: Value inserted at runtime. */
-$tagline = sprintf( __( 'Thank you for choosing %s!<br />Better galleries for WordPress, that are faster, more flexible and beautiful!', 'foogallery' ), $plugin_name );
+$tagline = sprintf( __( 'Thank you for choosing %s!<br />Better galleries for WordPress, that are faster, more flexible and beautiful!', 'foogallery' ), $plugin_name ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by FooGallery_Admin_Menu::foogallery_help(); this variable is local to the rendering function, not a new global.
 
 /* translators: %s: Value inserted at runtime. */
-$made_by = __( 'Made with ❤️ by %s', 'foogallery' );
+$made_by = __( 'Made with ❤️ by %s', 'foogallery' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by FooGallery_Admin_Menu::foogallery_help(); this variable is local to the rendering function, not a new global.
+// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by FooGallery_Admin_Menu::foogallery_help(); this variable is local to the rendering function, not a new global.
 $footer_text = sprintf( $made_by, $fooplugins_link );
 
 //allow the variables to be overwritten by other things!
+// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by FooGallery_Admin_Menu::foogallery_help(); this variable is local to the rendering function, not a new global.
 $logo = apply_filters( 'foogallery_admin_help_logo_url', $logo );
 
+// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by FooGallery_Admin_Menu::foogallery_help(); this variable is local to the rendering function, not a new global.
 $fs_instance = foogallery_fs();
 $foogallery_current_plan = $fs_instance->get_plan_name();
+// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by FooGallery_Admin_Menu::foogallery_help(); this variable is local to the rendering function, not a new global.
 $is_free = $fs_instance->is_free_plan();
+// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by FooGallery_Admin_Menu::foogallery_help(); this variable is local to the rendering function, not a new global.
 $is_trial = $fs_instance->is_trial();
-$show_trial_message = ! $is_trial && $is_free && FooGallery_Admin_Setup::trial_selection_available();
+// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by FooGallery_Admin_Menu::foogallery_help(); this variable is local to the rendering function, not a new global.
+$show_promotions = foogallery_can_show_promotions( 'help-page' );
+// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by FooGallery_Admin_Menu::foogallery_help(); this variable is local to the rendering function, not a new global.
+$show_trial_message = $show_promotions && ! $is_trial && $is_free && FooGallery_Admin_Setup::trial_selection_available();
+// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by FooGallery_Admin_Menu::foogallery_help(); this variable is local to the rendering function, not a new global.
 $show_thanks_for_pro = foogallery_is_pro();
 $foogallery_setup_state = FooGallery_Admin_Setup::snapshot();
 
+// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by FooGallery_Admin_Menu::foogallery_help(); this variable is local to the rendering function, not a new global.
 $upgrade_tab_text = __( 'Upgrade to PRO', 'foogallery' );
+// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by FooGallery_Admin_Menu::foogallery_help(); this variable is local to the rendering function, not a new global.
 $upgrade_button_text = __( 'Upgrade to PRO!', 'foogallery' );
 
-if ( $show_thanks_for_pro ) {
+if ( $show_thanks_for_pro || ! $show_promotions ) {
+	// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by FooGallery_Admin_Menu::foogallery_help(); this variable is local to the rendering function, not a new global.
 	$upgrade_tab_text = __( 'PRO Features', 'foogallery' );
 } else if ( $show_trial_message ) {
+	// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by FooGallery_Admin_Menu::foogallery_help(); this variable is local to the rendering function, not a new global.
 	$upgrade_tab_text = __( 'Free Trial', 'foogallery' );
+	// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by FooGallery_Admin_Menu::foogallery_help(); this variable is local to the rendering function, not a new global.
 	$upgrade_button_text = __( 'Already convinced? Upgrade to PRO!', 'foogallery' );
 }
 
+// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by FooGallery_Admin_Menu::foogallery_help(); this variable is local to the rendering function, not a new global.
 $show_demos = apply_filters( 'foogallery_admin_help_show_demos', true );
 ?>
 <script type="text/javascript">
@@ -149,7 +174,7 @@ $show_demos = apply_filters( 'foogallery_admin_help_show_demos', true );
 			<?php esc_html_e( 'Welcome', 'foogallery' ); ?>
 		</a>
 		<a href="#pro">
-			<?php esc_html_e( $upgrade_tab_text, 'foogallery' ); ?>
+			<?php echo esc_html( $upgrade_tab_text ); ?>
 		</a>
 		<a href="#demos">
 			<?php esc_html_e( 'Demo', 'foogallery' ); ?>

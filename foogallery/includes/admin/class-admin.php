@@ -110,6 +110,13 @@ if ( ! class_exists( 'FooGallery_Admin' ) ) {
 					),
 				);
 
+				$strings['promoDismiss'] = array(
+					'action' => FooGallery_Pro_Promotion::DISMISS_ACTION,
+					'nonce'  => wp_create_nonce( FooGallery_Pro_Promotion::DISMISS_ACTION ),
+					'show'   => __( 'Show details', 'foogallery' ),
+					'hide'   => __( 'Hide details', 'foogallery' ),
+				);
+
 				if ( ! empty( $strings ) ) {
 					$inline_script = 'window.FOOGALLERY = window.FOOGALLERY || {};'
 						. 'window.FOOGALLERY.il8n = Object.assign({}, window.FOOGALLERY.il8n || {}, '
@@ -164,19 +171,44 @@ if ( ! class_exists( 'FooGallery_Admin' ) ) {
 			}
 		}
 
-		function force_trial_hide( $show_trial ) {
-			if ( 'on' === foogallery_get_setting( 'force_hide_trial', false ) ) {
-				$show_trial = false;
-			}
-
-			return $show_trial;
+		/**
+		 * Returns true if the Freemius SDK may show its own trial promotion notice.
+		 *
+		 * Off by default: that notice appears on every admin screen, while FooGallery
+		 * already offers the trial in context (gallery editor, Help page, License & Trial).
+		 *
+		 * @return bool
+		 */
+		public static function allow_freemius_trial_notice() {
+			/**
+			 * Filters whether the Freemius site-wide trial promotion notice may be shown.
+			 *
+			 * @param bool $allow Default false.
+			 */
+			// force_hide_trial is a legacy value; the setting is no longer shown.
+			return true === apply_filters( 'foogallery_allow_freemius_trial_notice', false )
+				&& 'on' !== foogallery_get_setting( 'force_hide_trial', false );
 		}
 
+		function force_trial_hide( $show_trial ) {
+			return self::allow_freemius_trial_notice() ? $show_trial : false;
+		}
+
+		/**
+		 * Removes a Freemius trial promotion notice that was stored before it was disabled.
+		 */
 		function force_hide_trial_notice() {
-			if ( 'on' === foogallery_get_setting( 'force_hide_trial', false ) ) {
-				$freemius_sdk = foogallery_fs();
-				$plugin_id    = $freemius_sdk->get_slug();
-				$admin_notice_manager = FS_Admin_Notice_Manager::instance( $plugin_id );
+			if ( self::allow_freemius_trial_notice() || ! class_exists( 'FS_Admin_Notice_Manager' ) ) {
+				return;
+			}
+
+			$freemius_sdk = foogallery_fs();
+			if ( ! is_object( $freemius_sdk ) || ! method_exists( $freemius_sdk, 'get_slug' ) ) {
+				return;
+			}
+
+			$admin_notice_manager = FS_Admin_Notice_Manager::instance( $freemius_sdk->get_slug() );
+			if ( $admin_notice_manager->has_sticky( 'trial_promotion' ) ) {
 				$admin_notice_manager->remove_sticky( 'trial_promotion' );
 			}
 		}

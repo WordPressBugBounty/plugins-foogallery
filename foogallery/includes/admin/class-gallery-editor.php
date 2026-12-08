@@ -58,11 +58,11 @@ if ( ! class_exists( 'FooGallery_Admin_Gallery_Editor' ) ) {
 			?>
 				<button type="button" class="button foogallery-modal-trigger"
 					<?php /* translators: %s: Value inserted at runtime. */ ?>
-					title="<?php esc_attr_e( sprintf( __( 'Add Gallery From %s', 'foogallery' ), foogallery_plugin_name() ) ); ?>"
+					title="<?php echo esc_attr( sprintf( __( 'Add Gallery From %s', 'foogallery' ), foogallery_plugin_name() ) ); ?>"
 					style="padding-left: .4em;"
-					data-editor="<?php esc_attr_e( $editor_id ); ?>">
+					data-editor="<?php echo esc_attr( $editor_id ); ?>">
 					<?php /* translators: %s: Value inserted at runtime. */ ?>
-					<span class="wp-media-buttons-icon dashicons dashicons-format-gallery"></span> <?php echo esc_html( sprintf( __( 'Add %s', 'foogallery' ), foogallery_plugin_name() ) ); ?>
+					<?php echo foogallery_admin_icon( 'wp-media-buttons-icon dashicons-format-gallery' ); ?> <?php echo esc_html( sprintf( __( 'Add %s', 'foogallery' ), foogallery_plugin_name() ) ); ?>
 				</button>
 			<?php
 		}
@@ -111,7 +111,7 @@ if ( ! class_exists( 'FooGallery_Admin_Gallery_Editor' ) ) {
 				$mce_css .= ',';
 			}
 
-			$mce_css .= FOOGALLERY_URL . 'css/admin-tinymce.css'; // . urlencode( '?v=' + FOOGALLERY_VERSION );
+			$mce_css .= FOOGALLERY_URL . 'css/admin-tinymce.css,' . FOOGALLERY_URL . 'css/admin-icons.css';
 
 			return $mce_css;
 		}
@@ -195,7 +195,7 @@ if ( ! class_exists( 'FooGallery_Admin_Gallery_Editor' ) ) {
 									<?php esc_html_e( 'Choose a gallery to insert', 'foogallery' ); ?>
 									<div class="foogallery-modal-reload-container">
 										<div class="spinner"></div>
-										<a class="foogallery-modal-reload button" href="#"><span class="dashicons dashicons-update"></span> <?php esc_html_e( 'Reload', 'foogallery' ); ?></a>
+										<a class="foogallery-modal-reload button" href="#"><?php echo foogallery_admin_icon( 'dashicons-update' ); ?> <?php esc_html_e( 'Reload', 'foogallery' ); ?></a>
 									</div>
 								</h1>
 							</div>
@@ -265,7 +265,7 @@ if ( ! class_exists( 'FooGallery_Admin_Gallery_Editor' ) ) {
 		}
 
 		function get_galleries_html_for_modal() {
-			$galleries = foogallery_get_all_galleries();
+			$galleries = foogallery_get_all_galleries( false, false, true );
 
 			ob_start();
 
@@ -277,14 +277,15 @@ if ( ! class_exists( 'FooGallery_Admin_Gallery_Editor' ) ) {
 				) );
 				$images = $gallery->image_count();
 				$title = empty( $gallery->name ) ?
-					/* translators: %s: Value inserted at runtime. */
-					sprintf( __( '%s #%s', 'foogallery' ), foogallery_plugin_name(), $gallery->ID ) :
+					/* translators: 1: Plugin name, 2: Gallery ID. */
+					sprintf( __( '%1$s #%2$s', 'foogallery' ), foogallery_plugin_name(), $gallery->ID ) :
 					$gallery->name;
 				/* translators: %s: gallery title. */
 				$image_alt = sprintf( __( 'Preview of %s', 'foogallery' ), $title );
 				?>
                 <li class="foogallery-pile">
                     <div class="foogallery-gallery-select" data-foogallery-id="<?php echo esc_attr( $gallery->ID ); ?>">
+                        <?php echo foogallery_admin_icon_overlay( 'dashicons-yes foogallery-native-selection' ); ?>
                         <div style="display: table;">
                             <div style="display: table-cell; vertical-align: middle; text-align: center;">
                                 <img src="<?php echo esc_url( $img_src ); ?>" alt="<?php echo esc_attr( $image_alt ); ?>"/>
@@ -300,7 +301,7 @@ if ( ! class_exists( 'FooGallery_Admin_Gallery_Editor' ) ) {
 				<li class="foogallery-pile">
 					<div class="foogallery-gallery-select foogallery-add-gallery">
 						<a href="<?php echo esc_url( foogallery_admin_add_gallery_url() ); ?>" target="_blank" class="thumbnail" style="display: table;">
-							<span></span>
+							<span class="foogallery-add-icon"><?php echo foogallery_admin_icon_overlay( 'dashicons-plus foogallery-native-add' ); ?></span>
 							<div class="foogallery-gallery-select-inner" >
 								<h3><?php esc_html_e( 'Add New Gallery', 'foogallery' ); ?></h3>
 							</div>

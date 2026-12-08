@@ -14,10 +14,8 @@ if ( ! class_exists( 'FooGallery_Admin_Notices' ) ) {
 
 		public function __construct() {
 			add_action( 'admin_notices', array( $this, 'display_thumb_test_notice' ) );
-			add_action( 'admin_notices', array( $this, 'display_rating_notice' ) );
 
 			add_action( 'foogallery_thumbnail_generation_test', array( $this, 'save_test_results' ) );
-			add_action( 'wp_ajax_foogallery_admin_rating_notice_dismiss', array( $this, 'admin_rating_notice_dismiss' ) );
 
 			add_action( 'admin_notices', array( $this, 'display_fooconvert_notice' ) );
 			add_action( 'wp_ajax_foogallery_admin_fooconvert_notice_dismiss', array( $this, 'admin_fooconvert_notice_dismiss' ) );
@@ -90,142 +88,6 @@ if ( ! class_exists( 'FooGallery_Admin_Notices' ) ) {
 			) );
 		}
 
-		/**
-		 * Dismiss the admin rating notice forever
-		 */
-		function admin_rating_notice_dismiss() {
-			if ( ! check_ajax_referer( 'foogallery_admin_rating_notice_dismiss', false, false ) ) {
-				wp_send_json_error( array(
-					'message' => __( 'Invalid security token.', 'foogallery' ),
-				), 403 );
-			}
-
-			if ( ! current_user_can( 'manage_options' ) ) {
-				wp_send_json_error( array(
-					'message' => __( 'Insufficient permissions.', 'foogallery' ),
-				), 403 );
-			}
-
-			update_option( 'foogallery_admin_rating_notice_dismiss', 'hide' );
-			wp_send_json_success();
-		}
-
-		function should_show_rating_message() {
-			//first try to get the saved option
-			$show_message = get_option( 'foogallery_admin_rating_notice_dismiss', 0 );
-
-			if ( 'hide' === $show_message ) {
-				return false; //never show - user has dismissed
-			}
-
-			//do not show the notice if on activation page
-			if ( foogallery_is_activation_page() ) {
-				return false;
-			}
-
-			// Recheck saved show decisions so imported demos cannot keep the notice visible.
-			if ( 0 === $show_message || 'show' === $show_message ) {
-				$gallery_count = 0;
-				$page          = 1;
-				$batch_size    = 25;
-
-				do {
-					$galleries = get_posts( array(
-						'post_type'              => FOOGALLERY_CPT_GALLERY,
-						'post_status'            => array( 'publish', 'draft' ),
-						'posts_per_page'         => $batch_size,
-						'paged'                  => $page,
-						'orderby'                => 'ID',
-						'order'                  => 'DESC',
-						'cache_results'          => false,
-						'update_post_meta_cache' => false,
-						'update_post_term_cache' => false,
-					) );
-
-					$gallery_count += $this->count_excluding_demos( $galleries );
-
-					if ( $gallery_count >= 5 ) {
-						update_option( 'foogallery_admin_rating_notice_dismiss', 'show' );
-						return true;
-					}
-
-					$page++;
-				} while ( $batch_size === count( $galleries ) );
-
-				return false;
-			}
-
-			return true;
-		}
-
-		/**
-		 * Get a count of galleries that are not auto-generated demos
-		 *
-		 * @param $galleries
-		 *
-		 * @return int
-		 */
-		function count_excluding_demos( $galleries ) {
-			if ( ! is_array( $galleries ) ) {
-				return 0;
-			}
-
-			$demo_galleries = get_option( FOOGALLERY_OPTION_DEMO_CONTENT_GALLERIES, array() );
-			$demo_ids       = is_array( $demo_galleries ) ? array_map( 'absint', array_values( $demo_galleries ) ) : array();
-
-			$count = 0;
-			foreach ( $galleries as $gallery ) {
-				if ( ! in_array( (int) $gallery->ID, $demo_ids, true ) && strpos( $gallery->post_title, 'Demo : ' ) === false ) {
-					$count++;
-				}
-			}
-
-			return $count;
-		}
-
-		function display_rating_notice() {
-			if ( $this->should_show_rating_message() ) {
-
-				$url = 'https://fooplugins.link/please-rate-foogallery';
-				?>
-				<script type="text/javascript">
-					(function( $ ) {
-						$( document ).ready( function() {
-							$( '.foogallery-rating-notice.is-dismissible' )
-								.on( 'click', '.notice-dismiss', function( e ) {
-									e.preventDefault();
-									$.post( ajaxurl, {
-										action: 'foogallery_admin_rating_notice_dismiss',
-										url: "<?php echo esc_url( admin_url( 'admin-ajax.php' ) ); ?>",
-										_wpnonce: "<?php echo esc_attr( wp_create_nonce( 'foogallery_admin_rating_notice_dismiss' )); ?>"
-									} );
-								} );
-						} );
-					})( jQuery );
-				</script>
-				<style>
-                    .foogallery-rating-notice {
-                        border-left-color: #ff69b4;
-                    }
-
-                    .foogallery-rating-notice .dashicons-heart {
-                        color: #ff69b4;
-                    }
-				</style>
-				<div class="foogallery-rating-notice notice notice-success is-dismissible">
-					<p>
-						<strong><?php esc_html_e( 'Thanks for using FooGallery', 'foogallery' ) ?> <span class="dashicons dashicons-heart"></span></strong>
-						<br/>
-						<?php esc_html_e( 'We noticed you have created 5 galleries in FooGallery. If you love FooGallery, please consider giving it a 5 star rating. Your positive ratings help spread the word and help us grow.', 'foogallery' ); ?>
-						<br/>
-						<br/>
-						<a class="button button-primary button-large" target="_blank" href="<?php echo esc_url( $url ); ?>"><?php esc_html_e( 'Rate FooGallery', 'foogallery' ); ?></a>
-					</p>
-				</div>
-				<?php
-			}
-		}
-
 		function display_thumb_test_notice() {
 			$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
 			if ( ! is_object( $screen ) ) {
@@ -293,7 +155,7 @@ if ( ! class_exists( 'FooGallery_Admin_Notices' ) ) {
 				</style>
 				<div class="foogallery-fooconvert-notice notice is-dismissible">
 					<p>
-						<strong><span class="dashicons dashicons-format-chat"></span> <?php esc_html_e( 'Are you looking for a Popup Builder for the block editor?', 'foogallery' ); ?></strong>
+						<strong><?php echo foogallery_admin_icon( 'dashicons-format-chat' ); ?> <?php esc_html_e( 'Are you looking for a Popup Builder for the block editor?', 'foogallery' ); ?></strong>
 						<?php esc_html_e( 'FooConvert can help!', 'foogallery' ); ?>
 						<br/>
 						<?php esc_html_e( 'FooConvert is a free plugin for building bars, flyouts, and overlays in the WordPress block editor. Create conversion-focused campaigns with triggers, display rules, lead capture, and analytics.', 'foogallery' ); ?>
@@ -310,6 +172,10 @@ if ( ! class_exists( 'FooGallery_Admin_Notices' ) ) {
 		}
 
 		function should_display_fooconvert_notice() {
+			if ( ! foogallery_can_show_promotions( 'cross-promo' ) ) {
+				return false;
+			}
+
 			//do not show the notice to people who have FooConvert installed and activated
 			if ( class_exists( 'FooPlugins\FooConvert\Init' ) ) {
 				return false;

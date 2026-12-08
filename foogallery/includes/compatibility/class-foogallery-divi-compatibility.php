@@ -74,11 +74,15 @@ if ( ! class_exists( 'FooGallery_Divi_Compatibility' ) ) {
 		public function render_module_shortcode_fallback( $attributes, $content = null, $tag = 'foogallery_divi_gallery' ) {
 			$content = is_string( $content ) ? $content : '';
 
-			if ( ! class_exists( 'ET_Builder_Module' ) && function_exists( 'et_builder_add_main_elements' ) ) {
+			// During page editor REST preload, Divi 4 can expose its module class
+			// without loading the A/B testing helper required by _render().
+			$can_render_divi_module = function_exists( 'et_is_ab_testing_active' );
+
+			if ( $can_render_divi_module && ! class_exists( 'ET_Builder_Module' ) && function_exists( 'et_builder_add_main_elements' ) ) {
 				et_builder_add_main_elements();
 			}
 
-			if ( class_exists( 'ET_Builder_Module' ) ) {
+			if ( $can_render_divi_module && class_exists( 'ET_Builder_Module' ) ) {
 				require_once FOOGALLERY_PATH . 'includes/compatibility/divi/class-foogallery-divi-module.php';
 
 				if ( class_exists( 'FooGallery_Divi_Module' ) ) {

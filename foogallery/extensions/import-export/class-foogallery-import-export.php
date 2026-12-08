@@ -93,7 +93,9 @@ if ( ! class_exists( 'FooGallery_Import_Export' ) ) {
 
 		private function ajax_import_delete() {
 			$job_id = '';
+			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Private helper called by ajax_import_galleries() after manage_options and check_ajax_referer( foogallery_gallery_import ) succeed.
 			if ( isset( $_POST['job_id'] ) ) {
+				// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Private helper called by ajax_import_galleries() after manage_options and check_ajax_referer( foogallery_gallery_import ) succeed.
 				$job_id = sanitize_text_field( wp_unslash( $_POST['job_id'] ) );
 			}
 			if ( empty( $job_id ) ) {
@@ -111,10 +113,12 @@ if ( ! class_exists( 'FooGallery_Import_Export' ) ) {
 		}
 
 		private function ajax_import_start() {
+			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Private helper called by ajax_import_galleries() after manage_options and check_ajax_referer( foogallery_gallery_import ) succeed.
 			if ( ! isset( $_POST['data'] ) || empty( $_POST['data'] ) ) {
 				wp_send_json_error( array( 'message' => __( 'No import data provided!', 'foogallery' ) ), 400 );
 			}
 
+			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Private helper called by ajax_import_galleries() after manage_options and check_ajax_referer( foogallery_gallery_import ) succeed.
 			$galleries = json_decode( wp_unslash( $_POST['data'] ), true );
 			if ( null === $galleries || ! is_array( $galleries ) ) {
 				wp_send_json_error( array( 'message' => __( 'The import data could not be interpreted.', 'foogallery' ) ), 400 );
@@ -131,10 +135,12 @@ if ( ! class_exists( 'FooGallery_Import_Export' ) ) {
 		}
 
 		private function ajax_import_step() {
+			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Private helper called by ajax_import_galleries() after manage_options and check_ajax_referer( foogallery_gallery_import ) succeed.
 			if ( ! isset( $_POST['job_id'] ) || empty( $_POST['job_id'] ) ) {
 				wp_send_json_error( array( 'message' => __( 'Missing import job ID.', 'foogallery' ) ), 400 );
 			}
 
+			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Private helper called by ajax_import_galleries() after manage_options and check_ajax_referer( foogallery_gallery_import ) succeed.
 			$job_id = sanitize_text_field( wp_unslash( $_POST['job_id'] ) );
 			$job    = $this->load_import_job( $job_id );
 			if ( false === $job ) {

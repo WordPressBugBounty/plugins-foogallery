@@ -56,7 +56,7 @@ if ( ! class_exists( 'FooGallery_Thumb_Engine_Default' ) ) {
 			$this->render_thumb_test_html( 'https://assets.fooplugins.com/test.jpg', 'Remote Resize to 50x50' );
 			$this->render_thumb_test_html( FooGallery_Thumbnails::find_first_image_in_media_library(), 'Media Resize to 50x50' );
 
-			$this->render_thumb_test_html( 'https://fooplugins.s3.amazonaws.com/test.php', 'Remote test for non image', 50, 50, true );
+			$this->render_thumb_test_html( 'https://fooplugins.s3.amazonaws.com/test.php', 'Remote test for non image', 50, 50, true ); // phpcs:ignore PluginCheck.CodeAnalysis.Offloading.OffloadedContent -- Admin diagnostic deliberately requests a non-image resource to verify remote thumbnail rejection.
 
 			echo '<h2>ERRORS</h2>';
 			echo '<textarea style="width: 100%;font-family: \'courier new\'; height: 500px;">';
@@ -67,7 +67,7 @@ if ( ! class_exists( 'FooGallery_Thumb_Engine_Default' ) ) {
 =======================================
 URL : ' . esc_url( $error['url'] ) . '
 Error : ';
-					print_r( $error['error'] );
+					echo esc_textarea( print_r( $error['error'], true ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_print_r -- Diagnostic formatter returns a string that is escaped for its HTML or textarea context before output.
 					echo "\n";
 					echo "\n";
 				}
@@ -109,7 +109,7 @@ Error : ';
 			echo 'result : <code>' . esc_url( $resize_url ) . '</code><br /><br />';
 
 			if ( isset( $engine->last_error ) ) {
-				print_r( $engine->last_error );
+				echo '<pre>' . esc_html( print_r( $engine->last_error, true ) ) . '</pre>'; // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_print_r -- Diagnostic formatter returns a string that is escaped for its HTML or textarea context before output.
 
 				if ( !$expect_error ) {
 					if ( !isset( $foogallery_thumbnail_generation_test_errors ) ) {

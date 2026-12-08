@@ -68,7 +68,9 @@ if ( ! class_exists( 'FooGallery_Extensions_Loader' ) ) {
 		 */
 		private function is_album_admin_request() {
 			$post_type = '';
+			// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only admin route detection to register the album post type; post names/IDs are normalized here and save authorization remains with the save handlers.
 			if ( isset( $_REQUEST['post_type'] ) && ! is_array( $_REQUEST['post_type'] ) ) {
+				// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only admin route detection to register the album post type; post names/IDs are normalized here and save authorization remains with the save handlers.
 				$post_type = sanitize_key( wp_unslash( $_REQUEST['post_type'] ) );
 			}
 
@@ -77,9 +79,13 @@ if ( ! class_exists( 'FooGallery_Extensions_Loader' ) ) {
 			}
 
 			$post_id = 0;
+			// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only admin route detection to register the album post type; post names/IDs are normalized here and save authorization remains with the save handlers.
 			if ( isset( $_REQUEST['post'] ) && ! is_array( $_REQUEST['post'] ) ) {
+				// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only admin route detection to register the album post type; post names/IDs are normalized here and save authorization remains with the save handlers.
 				$post_id = absint( wp_unslash( $_REQUEST['post'] ) );
+			// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only admin route detection to register the album post type; post names/IDs are normalized here and save authorization remains with the save handlers.
 			} elseif ( isset( $_REQUEST['post_ID'] ) && ! is_array( $_REQUEST['post_ID'] ) ) {
+				// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only admin route detection to register the album post type; post names/IDs are normalized here and save authorization remains with the save handlers.
 				$post_id = absint( wp_unslash( $_REQUEST['post_ID'] ) );
 			}
 

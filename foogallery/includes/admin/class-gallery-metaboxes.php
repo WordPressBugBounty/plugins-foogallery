@@ -252,10 +252,17 @@ if ( ! class_exists( 'FooGallery_Admin_Gallery_MetaBoxes' ) ) {
 				return $post_id;
 			}
 
-			// verify nonce
-			if ( array_key_exists( FOOGALLERY_CPT_GALLERY . '_nonce', $_POST ) &&
-				wp_verify_nonce( $_POST[FOOGALLERY_CPT_GALLERY . '_nonce'], plugin_basename( FOOGALLERY_FILE ) )
-			) {
+			if ( FOOGALLERY_CPT_GALLERY !== get_post_type( $post_id ) || ! current_user_can( 'edit_post', $post_id ) ) {
+				return $post_id;
+			}
+
+			$nonce_field = FOOGALLERY_CPT_GALLERY . '_nonce';
+			if ( ! isset( $_POST[ $nonce_field ] ) || ! is_string( $_POST[ $nonce_field ] ) ) {
+				return $post_id;
+			}
+
+			// Verify before invoking save hooks or writing metadata.
+			if ( wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST[ $nonce_field ] ) ), plugin_basename( FOOGALLERY_FILE ) ) ) {
 				//if we get here, we are dealing with the Gallery custom post type
 				do_action( 'foogallery_before_save_gallery', $post_id, $_POST );
 
@@ -279,6 +286,7 @@ if ( ! class_exists( 'FooGallery_Admin_Gallery_MetaBoxes' ) ) {
 				$settings = foogallery_preserve_paid_mobile_settings( $settings, $gallery_template, $post_id );
 
 				$settings = $this->sanitize_gallery_settings( $settings, $gallery_template );
+				$settings = foogallery_sanitize_thumbnail_dimension_settings( $settings );
 
 				update_post_meta( $post_id, FOOGALLERY_META_SETTINGS, $settings );
 
@@ -287,6 +295,7 @@ if ( ! class_exists( 'FooGallery_Admin_Gallery_MetaBoxes' ) ) {
 				}
 
 				$custom_css = foogallery_sanitize_full( isset( $_POST[FOOGALLERY_META_CUSTOM_CSS] ) ?
+					// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- foogallery_sanitize_full() calls foogallery_sanitize_html(), which applies wp_kses_post(), before this value is saved.
 					$_POST[FOOGALLERY_META_CUSTOM_CSS] : '' );
 
 				if ( empty( $custom_css ) ) {

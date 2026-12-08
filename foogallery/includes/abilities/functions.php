@@ -293,6 +293,7 @@ function foogallery_abilities_search_media_attachments( $search, $search_by = ar
 
 	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,PluginCheck.Security.DirectDB.UnescapedDBParameter -- The dynamic WHERE clause contains only hardcoded fragments selected by the strict search-field allowlist above.
 	$total = (int) $wpdb->get_var(
+		// phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- prepare() accepts the array_merge() parameter array; each allowlisted WHERE fragment appends its matching values, with LIMIT/OFFSET values appended for the paged query.
 		$wpdb->prepare(
 			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- The table name comes from wpdb and the WHERE clause contains only allowlisted hardcoded fragments; all values use placeholders.
 			"SELECT COUNT( DISTINCT p.ID ) FROM {$posts_table} p WHERE p.post_type = %s AND p.post_status <> %s AND ( {$sql_where} )",
@@ -302,6 +303,7 @@ function foogallery_abilities_search_media_attachments( $search, $search_by = ar
 
 	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,PluginCheck.Security.DirectDB.UnescapedDBParameter -- The dynamic WHERE clause contains only hardcoded fragments selected by the strict search-field allowlist above.
 	$attachment_ids = $wpdb->get_col(
+		// phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- prepare() accepts the array_merge() parameter array; each allowlisted WHERE fragment appends its matching values, with LIMIT/OFFSET values appended for the paged query.
 		$wpdb->prepare(
 			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- The table name comes from wpdb and the WHERE clause contains only allowlisted hardcoded fragments; all values use placeholders.
 			"SELECT DISTINCT p.ID FROM {$posts_table} p WHERE p.post_type = %s AND p.post_status <> %s AND ( {$sql_where} ) ORDER BY p.post_date DESC, p.ID DESC LIMIT %d OFFSET %d",
@@ -604,7 +606,7 @@ function foogallery_abilities_normalize_template_settings( $template, $settings,
 	$merged = foogallery_normalize_mobile_settings_for_save( $merged, $template );
 	$merged = foogallery_preserve_paid_mobile_settings( $merged, $template, $gallery_id );
 
-	return $merged;
+	return foogallery_sanitize_thumbnail_dimension_settings( $merged );
 }
 
 /**

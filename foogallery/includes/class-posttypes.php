@@ -74,7 +74,7 @@ if ( ! class_exists( 'FooGallery_PostTypes' ) ) {
                 'show_in_menu'  => true,
                 'show_in_rest'  => true,
                 'rest_base'     => 'foogallery',
-                'menu_icon'     => 'dashicons-format-gallery',
+                'menu_icon'           => foogallery_admin_icon_name( 'dashicons-format-gallery' ),
                 'supports'      => array( 'title', 'thumbnail' ),
                 'map_meta_cap'  => true,
                 'capabilities'  => FooGallery_PostTypes::GALLERY_CAPABILITIES
@@ -195,12 +195,12 @@ if ( ! class_exists( 'FooGallery_PostTypes' ) ) {
                     3  => __( 'Gallery custom field deleted.', 'foogallery' ),
                     4  => __( 'Gallery updated.', 'foogallery' ),
                     /* translators: %s: Revision date. */
-                    5  => isset($_GET['revision']) ? sprintf( __( 'Gallery restored to revision from %s.', 'foogallery' ), wp_post_revision_title( (int) $_GET['revision'], false ) ) : false,
+                    5  => isset($_GET['revision']) ? sprintf( __( 'Gallery restored to revision from %s.', 'foogallery' ), wp_post_revision_title( (int) $_GET['revision'], false ) ) : false, // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only revision notice; the revision ID is cast to int before wp_post_revision_title(), with no restore operation here.
                     6  => __( 'Gallery published.', 'foogallery' ),
                     7  => __( 'Gallery saved.', 'foogallery' ),
                     8  => __( 'Gallery submitted.', 'foogallery' ),
                     /* translators: %1$s: Value inserted at runtime. */
-                    9  => sprintf( __( 'Gallery scheduled for: <strong>%1$s</strong>.', 'foogallery' ), date_i18n( __( 'M j, Y @ G:i' ), strtotime( $post->post_date ) ) ),
+                    9  => sprintf( __( 'Gallery scheduled for: <strong>%1$s</strong>.', 'foogallery' ), date_i18n( __( 'M j, Y @ G:i' ), strtotime( $post->post_date ) ) ), // phpcs:ignore WordPress.WP.I18n.MissingArgDomain -- Intentionally use WordPress's default domain for the core date-format string.
                     10 => __( 'Gallery draft updated.', 'foogallery' )
                 )
             );

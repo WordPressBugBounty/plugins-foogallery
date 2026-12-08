@@ -51,19 +51,10 @@ class FooGallery_Usage {
 		static $registered = false;
 		if ( $registered ) {
 			return;
-		} $registered = true;
-		$this->scheduler->register();
-		$this->scheduler->ensure_weekly();
-		if ( ! $this->consented() && ( FooGallery_Jobs::pending( 'foogallery_usage_weekly_action' ) || FooGallery_Jobs::pending( 'foogallery_usage_collect_action' ) || FooGallery_Jobs::pending( 'foogallery_usage_send_action' ) ) ) {
-			FooGallery_Usage_State::mutate(
-				function ( $s ) {
-					if ( ! $s['delete_pending'] ) {
-						++$s['epoch'];
-					} return $s;
-				}
-			);
-			FooGallery_Usage_State::clear_reporting_jobs();
 		}
+
+		$registered = true;
+		$this->scheduler->register();
 		add_action( 'foogallery_settings_reset', array( $this, 'dirty' ) );
 		add_action( 'add_option_foogallery', array( $this, 'dirty' ) );
 		add_action( 'update_option_foogallery', array( $this, 'dirty' ) );
@@ -71,18 +62,150 @@ class FooGallery_Usage {
 		add_action( 'foogallery_extension_deactivated', array( $this, 'dirty' ) );
 		FooGallery_Usage_Actions::register();
 		add_action( 'foogallery_bulk_copy_succeeded', array( $this, 'observe_bulk_copy' ) );
-		if ( $this->consented() ) {
+		add_action( 'admin_init', array( $this, 'maintain_in_admin' ) );
+		add_action( 'action_scheduler_before_process_queue', array( $this, 'maintain_before_queue' ) );
+	}
+
+	/** Run reporting maintenance on ordinary site administrator requests. */
+	public function maintain_in_admin() {
+		if ( ! wp_doing_ajax() && ! is_network_admin() && current_user_can( 'manage_options' ) ) {
+			$this->maintain();
+		}
+	}
+
+	/** Run maintenance once when the scheduler processes its queue. */
+	public function maintain_before_queue() {
+		if ( 1 === did_action( 'action_scheduler_before_process_queue' ) ) {
+			$this->maintain( true );
+		}
+	}
+
+	/**
+	 * Repair schedules and initialize observations on eligible requests.
+	 *
+	 * @param bool $from_queue Whether the Action Scheduler runner called maintenance.
+	 */
+	private function maintain( $from_queue = false ) {
+		$this->repair_unconsented_jobs();
+		if ( ! $this->consented() ) {
+			return;
+		}
+		$state = FooGallery_Usage_State::get();
+		if ( self::initialize_observations( $state ) !== $state ) {
 			$state = FooGallery_Usage_State::mutate(
-				function ( $s ) {
-					if ( empty( $s['bulk_copy_observed_from'] ) ) {
-						$s['bulk_copy_observed_from']    = time();
-						$s['bulk_copy_last_success_day'] = '';
-					} return FooGallery_Usage_Actions::initialize( $s );
+				static function ( $current ) {
+					return self::initialize_observations( $current );
 				}
 			);
-			if ( ! is_wp_error( $state ) ) {
-				$this->scheduler->repair(); }
+			if ( is_wp_error( $state ) ) {
+				return;
+			}
 		}
+
+		// Queue processing can repair immediately. Admin traffic is a fallback if the runner stops.
+		if ( $from_queue ) {
+			$this->scheduler->repair();
+			return;
+		}
+		$checked = get_option( FooGallery_Usage_State::JOB_REPAIR, array() );
+		$epoch   = (int) $state['epoch'];
+		if ( is_array( $checked ) && isset( $checked['next'], $checked['epoch'] ) && $epoch === (int) $checked['epoch'] && (int) $checked['next'] > time() ) {
+			return;
+		}
+		if ( $this->scheduler->repair() ) {
+			update_option(
+				FooGallery_Usage_State::JOB_REPAIR,
+				array(
+					'next'  => time() + HOUR_IN_SECONDS,
+					'epoch' => $epoch,
+				),
+				true
+			);
+		}
+	}
+
+	/**
+	 * Initialize observation windows for an opted-in site.
+	 *
+	 * @param array $state Current local reporting state.
+	 * @return array
+	 */
+	private static function initialize_observations( $state ) {
+		if ( empty( $state['consent'] ) || 2 !== (int) $state['consent_version'] || ! empty( $state['delete_pending'] ) ) {
+			return $state;
+		}
+		if ( empty( $state['bulk_copy_observed_from'] ) ) {
+			$state['bulk_copy_observed_from']    = time();
+			$state['bulk_copy_last_success_day'] = '';
+		}
+		return FooGallery_Usage_Actions::initialize( $state );
+	}
+
+	/**
+	 * Check for legacy or stray reporting jobs at most daily while consent is off.
+	 * Consent changes invalidate the marker. Every scheduled worker checks consent,
+	 * even when the next maintenance request has yet to clear jobs after a veto.
+	 *
+	 * @return void
+	 */
+	public function repair_unconsented_jobs() {
+		if ( ! did_action( 'action_scheduler_init' ) ) {
+			return;
+		}
+		$checked = get_option( FooGallery_Usage_State::JOB_REPAIR, array() );
+		if ( $this->consented() ) {
+			if ( is_array( $checked ) && isset( $checked['state'] ) ) {
+				delete_option( FooGallery_Usage_State::JOB_REPAIR );
+			}
+			return;
+		}
+		$state    = FooGallery_Usage_State::get();
+		$snapshot = self::unconsented_job_repair_snapshot( $state );
+		if ( is_array( $checked ) && isset( $checked['next'], $checked['state'] ) && (int) $checked['next'] > time() && $checked['state'] === $snapshot ) {
+			return;
+		}
+		$pending = FooGallery_Jobs::pending( 'foogallery_usage_weekly_action' ) || FooGallery_Jobs::pending( 'foogallery_usage_collect_action' ) || FooGallery_Jobs::pending( 'foogallery_usage_send_action' );
+		if ( $pending && empty( $state['delete_pending'] ) ) {
+			$advanced = FooGallery_Usage_State::mutate(
+				function ( $s ) {
+					if ( empty( $s['delete_pending'] ) ) {
+						++$s['epoch']; }
+					return $s;
+				}
+			);
+			if ( is_wp_error( $advanced ) ) {
+				return;
+			}
+		}
+		if ( $pending || ! empty( $state['outbox'] ) || ! empty( $state['collection_token'] ) || ! empty( $state['next_collection'] ) || ! empty( $state['next_attempt'] ) || get_option( FooGallery_Usage_State::SCAN ) ) {
+			$cleared = FooGallery_Usage_State::clear_reporting_jobs();
+			if ( is_wp_error( $cleared ) || FooGallery_Jobs::pending( 'foogallery_usage_weekly_action' ) || FooGallery_Jobs::pending( 'foogallery_usage_collect_action' ) || FooGallery_Jobs::pending( 'foogallery_usage_send_action' ) ) {
+				return;
+			}
+		}
+		$state = FooGallery_Usage_State::get();
+		update_option(
+			FooGallery_Usage_State::JOB_REPAIR,
+			array(
+				'next'  => time() + DAY_IN_SECONDS,
+				'state' => self::unconsented_job_repair_snapshot( $state ),
+			),
+			true
+		);
+	}
+	/**
+	 * Fields that require a fresh check when nonconsenting state changes.
+	 *
+	 * @param array $state Current local reporting state.
+	 * @return array
+	 */
+	private static function unconsented_job_repair_snapshot( $state ) {
+		return array(
+			'epoch'           => (int) $state['epoch'],
+			'consent'         => (bool) $state['consent'],
+			'consent_version' => (int) $state['consent_version'],
+			'delete_pending'  => (bool) $state['delete_pending'],
+		);
 	}
 	/**
 	 * Check whether reporting is allowed.
@@ -460,6 +583,26 @@ class FooGallery_Usage {
 			FooGallery_Jobs::cancel( 'foogallery_usage_delete_action' );
 			delete_option( 'foogallery_usage_bulk_copy_until' ); } }
 	/**
+	 * Return consent and invitation state without preparing any report data.
+	 *
+	 * @param array|null $state Current local state, or null to read it.
+	 * @return array
+	 */
+	public function decision_status( $state = null ) {
+		$state = $state ?? FooGallery_Usage_State::get();
+		$gate  = $this->availability_gate();
+		if ( '' === $gate && $this->clone_detected( $state ) ) {
+			$gate = 'clone';
+		}
+		return array(
+			'consent'   => (bool) $state['consent'] && 2 === (int) $state['consent_version'],
+			'dismissed' => (bool) $state['dismissed'],
+			'available' => '' === $gate,
+			'gate'      => $gate,
+		);
+	}
+
+	/**
 	 * Return the capability-safe Improve status payload.
 	 *
 	 * @param bool $include_acknowledged_body Whether to include the stored acknowledged packet for a download.
@@ -496,35 +639,27 @@ class FooGallery_Usage {
 					$preview_body = $built_preview; }
 			}
 		}
-			$gate = $this->availability_gate();
-		if ( '' === $gate && ! empty( $s['consent'] ) && 2 !== (int) $s['consent_version'] ) {
-			$gate = '';
-		} if ( '' === $gate && $this->clone_detected( $s ) ) {
-			$gate = 'clone'; }
-			$endpoint = FooGallery_Usage_Client::endpoint();
+		$decision = $this->decision_status( $s );
+		$endpoint = FooGallery_Usage_Client::endpoint();
 		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Apply WordPress's own HTTP filter to preview its actual default header.
 		$user_agent = apply_filters( 'http_headers_useragent', 'WordPress/' . get_bloginfo( 'version' ) . '; ' . home_url(), $endpoint );
-			return array(
-				'consent'             => (bool) $s['consent'] && 2 === (int) $s['consent_version'],
-				'dismissed'           => (bool) $s['dismissed'],
-				'available'           => '' === $gate,
-				'gate'                => $gate,
-				'environment_type'    => self::environment_type(),
-				'site_id'             => (string) $s['site_id'],
-				'phase'               => (string) $s['phase'],
-				'next_collection'     => (int) $s['next_collection'],
-				'next_attempt'        => (int) $s['next_attempt'],
-				'last_error'          => (string) $s['last_error'],
-				'outbox'              => $safe_outbox,
-				'acknowledged'        => $ack,
-				'preview_body'        => $preview_body,
-				'preview_complete'    => $preview_complete,
-				'preview_in_progress' => $preview_in_progress,
-				'endpoint'            => $endpoint,
-				'expected_user_agent' => $user_agent,
-				'authorization'       => 'Bearer [redacted]',
-				'catalog'             => class_exists( 'FooGallery_Usage_Registry' ) ? FooGallery_Usage_Registry::catalog() : array(),
-			);
+		return $decision + array(
+			'environment_type'    => self::environment_type(),
+			'site_id'             => (string) $s['site_id'],
+			'phase'               => (string) $s['phase'],
+			'next_collection'     => (int) $s['next_collection'],
+			'next_attempt'        => (int) $s['next_attempt'],
+			'last_error'          => (string) $s['last_error'],
+			'outbox'              => $safe_outbox,
+			'acknowledged'        => $ack,
+			'preview_body'        => $preview_body,
+			'preview_complete'    => $preview_complete,
+			'preview_in_progress' => $preview_in_progress,
+			'endpoint'            => $endpoint,
+			'expected_user_agent' => $user_agent,
+			'authorization'       => 'Bearer [redacted]',
+			'catalog'             => class_exists( 'FooGallery_Usage_Registry' ) ? FooGallery_Usage_Registry::catalog() : array(),
+		);
 	}
 	/**
 	 * Cancel reporting jobs while retaining consent and identity.

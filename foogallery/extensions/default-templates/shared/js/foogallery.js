@@ -4260,7 +4260,9 @@ FooGallery.utils.$, FooGallery.utils, FooGallery.utils.is, FooGallery.utils.fn);
 	 * @returns {Promise<void>}
 	 */
 	_.downloadImage = function( url, name = null ){
-		if ( _is.string( url ) && !_is.empty( url ) && _.isFacebookMessengerBrowser() ) {
+		url = _.safeUrl( url );
+		if ( !url ) return Promise.reject( new TypeError( 'Invalid image download URL' ) );
+		if ( _.isFacebookMessengerBrowser() ) {
 			window.location.assign( url );
 			return Promise.resolve();
 		}
@@ -4320,82 +4322,144 @@ FooGallery.utils.$, FooGallery.utils, FooGallery.utils.is, FooGallery.utils.fn);
     // always remove these elements
     [ 'script', 'embed', 'object', 'iframe', 'portal', 'base', 'link', 'meta', 'style', 'noscript', 'template', 'svg' ].forEach( x => ElementsAttributesMap.delete( x ) );
 
-    const getNodeName = node => ( node instanceof globalThis.Node ? node.nodeName : typeof node === 'string' ? node : '' ).toLowerCase();
+    // Match the additional protocols WordPress permits for ordinary links.
+    const linkProtocols = new Set( [
+        'ftp:', 'ftps:', 'mailto:', 'news:', 'irc:', 'irc6:', 'ircs:', 'gopher:', 'nntp:', 'feed:',
+        'telnet:', 'mms:', 'rtsp:', 'sms:', 'svn:', 'tel:', 'fax:', 'xmpp:', 'webcal:', 'urn:',
+    ] );
+    const imageDataUrl = /^data:image\/[a-z0-9.+-]+(?:;[^,]*)?,/i;
 
-    const isElementAttribute = attr => {
-        if ( attr instanceof globalThis.Attr ) {
-            const ownerElement = getNodeName( attr.ownerElement );
-            if ( ElementsAttributesMap.has( ownerElement ) ) {
-                return ElementsAttributesMap.get( ownerElement ).includes( attr.name );
+    _.safeUrl = ( value, use ) => {
+        if ( typeof value !== 'string' || ( value = value.trim() ) === '' ) return '';
+        if ( use === 'image' && imageDataUrl.test( value ) ) return value;
+        try {
+            const { protocol } = new window.URL( value, window.document.baseURI );
+            if ( protocol === 'http:' || protocol === 'https:' || ( use === 'link' && linkProtocols.has( protocol ) ) ) {
+                return value;
             }
+        } catch {
+            // Ignore malformed URLs.
         }
-        return false;
-    }
+        return '';
+    };
 
-    const isSafeUrlRegex = /^(?!javascript|vbscript|livescript|mocha)(?:[a-z0-9+.-]+:[^<>]*$|[^&:\/?#]*(?:[\/?#]|$))/i;
-    const isSafeUrlAttribute = string => isSafeUrlRegex.test( string );
+    const srcsetDescriptor = /^(?:[1-9]\d*w(?:\s+[1-9]\d*h)?|(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?x)$/i;
+
+    _.safeSrcset = value => {
+        if ( typeof value !== 'string' || value === '' ) return '';
+        const candidates = [], urlToken = /[\t\n\f\r ,]*([^\t\n\f\r ,][^\t\n\f\r ]*)/y, descriptors = /[^,]*/y;
+        let position = 0;
+        // A URL token can contain commas, including the separator within a data URL.
+        while ( position < value.length ) {
+            urlToken.lastIndex = position;
+            const token = urlToken.exec( value );
+            if ( !token ) break;
+            position = urlToken.lastIndex;
+            const rawUrl = token[1].replace( /,+$/, '' );
+            let descriptor = '';
+            if ( rawUrl === token[1] ) {
+                descriptors.lastIndex = position;
+                descriptor = descriptors.exec( value )[0].trim();
+                position = descriptors.lastIndex;
+            }
+            if ( descriptor && !srcsetDescriptor.test( descriptor ) ) continue;
+            const url = _.safeUrl( rawUrl, 'image' );
+            if ( url ) candidates.push( descriptor ? `${ url } ${ descriptor }` : url );
+        }
+        return candidates.join( ', ' );
+    };
 
     const dangerousStyleRegex = /@import|expression|behaviou?r|binding|(?:javascript|vbscript|livescript|mocha):|[\x00-\x08\x0E-\x1F\x7F-\uFFFF]|\/\*.*?\*\/|<--.*?-->/i;
     const isSafeStyleAttribute = value => !dangerousStyleRegex.test( value.replace( /\s+/g, ' ' ) )
 
+    const iframeAttributes = [ 'allow', 'allowfullscreen', 'frameborder', 'height', 'loading', 'name', 'referrerpolicy', 'sandbox', 'src', 'width' ];
+    const booleanAttributes = new Set( [ 'allowfullscreen', 'autofocus', 'autoplay', 'controls', 'hidden', 'inert', 'loop', 'muted', 'playsinline' ] );
+    const attributeName = /^[a-z_][a-z0-9_.-]*$/;
+    const dataAttributeName = /^data-[a-z0-9_.-]+$/i;
 
-    const isPossibleAttributeRegex = /^[a-z](?:[\x2D.0-9_a-z\xB7\xC0-\xD6\xD8-\xF6\xF8-\u037D\u037F-\u1FFF\u200C\u200D\u203F\u2040\u2070-\u218F\u2C00-\u2FEF\u3001-\uD7FF\uF900-\uFDCF\uFDF0-\uFFFD]|[\uD800-\uDB7F][\uDC00-\uDFFF])*$/;
-    const isPossibleAttribute = attr => isPossibleAttributeRegex.test( getNodeName( attr ) );
+    _.safeDataAttributeName = name => typeof name === 'string' && dataAttributeName.test( name ) ? name : '';
 
-    // https://html.spec.whatwg.org/multipage/scripting.html#valid-custom-element-name
-    const isPossibleCustomElementRegex = /^[a-z](?:[.0-9_a-z\xB7\xC0-\xD6\xD8-\xF6\xF8-\u037D\u037F-\u1FFF\u200C\u200D\u203F\u2040\u2070-\u218F\u2C00-\u2FEF\u3001-\uD7FF\uF900-\uFDCF\uFDF0-\uFFFD]|[\uD800-\uDB7F][\uDC00-\uDFFF])*-(?:[\x2D.0-9_a-z\xB7\xC0-\xD6\xD8-\xF6\xF8-\u037D\u037F-\u1FFF\u200C\u200D\u203F\u2040\u2070-\u218F\u2C00-\u2FEF\u3001-\uD7FF\uF900-\uFDCF\uFDF0-\uFFFD]|[\uD800-\uDB7F][\uDC00-\uDFFF])*$/;
-    const isPossibleCustomElement = element => isPossibleCustomElementRegex.test( getNodeName( element ) );
+    // Read configured names without invoking jQuery's attr(object) setter.
+    _.readAttribute = ( element, name ) => element && typeof name === 'string' ? element.getAttribute( name ) : null;
 
-    const isPossibleCustomAttribute = attr => isPossibleCustomElement( attr?.ownerElement ) && isPossibleAttribute( attr );
-
-    const isSafeAttribute = attr => {
-        const name = getNodeName( attr );
-        if ( !name.startsWith( 'on' ) ) {
-            if ( name.startsWith( 'aria-' ) || name.startsWith( 'data-' ) ) {
-                return true;
-            }
-            if ( GlobalAttributes.has( name ) || isElementAttribute( attr ) ) {
-                if ( UrlAttributes.has( name ) ) {
-                    return isSafeUrlAttribute( attr.value );
-                }
-                if ( name === 'style' ) {
-                    return isSafeStyleAttribute( attr.value );
-                }
-                return true;
-            }
-            return isPossibleCustomAttribute( attr );
-        }
-        return false;
+    const urlUse = ( element, attribute ) => {
+        if ( element === 'a' && attribute === 'href' ) return 'link';
+        if ( attribute === 'poster' || ( attribute === 'src' && element === 'img' ) ) return 'image';
     };
 
-    const isSafeElement = element => {
-        if ( element instanceof globalThis.Element ) {
-            const name = getNodeName( element );
-            if ( element.namespaceURI === 'http://www.w3.org/1999/xhtml' && ElementsAttributesMap.has( name ) ) {
-                for ( const attr of element.attributes ) {
-                    if ( !isSafeAttribute( attr ) ) {
-                        return false;
-                    }
-                }
-                if ( name === 'style' ) {
-                    return isSafeStyleAttribute( element.textContent );
-                }
-                return true;
-            }
-        }
-        return false;
+    const allowsAttribute = ( name, specific ) => GlobalAttributes.has( name ) || specific?.includes( name )
+        || name.startsWith( 'data-' ) || name.startsWith( 'aria-' );
+
+    const safeAttributeValue = ( tag, name, value ) => {
+        if ( UrlAttributes.has( name ) ) return _.safeUrl( value, urlUse( tag, name ) ) || null;
+        if ( name === 'srcset' ) return _.safeSrcset( value );
+        if ( name === 'style' && !isSafeStyleAttribute( value ) ) return null;
+        return value;
     };
 
-    const cloneNode = ( node, deep = false ) => {
+    _.setSafeAttributes = ( element, attributes, strict = false ) => {
+        if ( !attributes || typeof attributes !== 'object' ) return element;
+        const tag = element.localName;
+        const specific = tag === 'iframe' ? iframeAttributes : ElementsAttributesMap.get( tag );
+        for ( const [ key, rawValue ] of Object.entries( attributes ) ) {
+            const name = key.toLowerCase();
+            if ( rawValue === undefined || rawValue === null || rawValue === '' ) continue;
+            if ( !attributeName.test( name ) || name.startsWith( 'on' ) || name === 'is' || name === 'nonce'
+                || !allowsAttribute( name, specific ) ) {
+                if ( strict ) return null;
+                continue;
+            }
+            if ( name === 'class' ) {
+                const classes = ( Array.isArray( rawValue )
+                    ? rawValue.filter( value => typeof value === 'string' ).join( ' ' )
+                    : typeof rawValue === 'string' ? rawValue : '' ).trim();
+                if ( classes ) element.classList.add( ...classes.split( /\s+/ ) );
+                continue;
+            }
+            if ( rawValue === false && booleanAttributes.has( name ) ) continue;
+            const serialized = typeof rawValue === 'string' ? rawValue : JSON.stringify( rawValue );
+            const value = serialized && safeAttributeValue( tag, name, serialized );
+            if ( value ) {
+                element.setAttribute( name, value );
+            } else if ( strict ) {
+                return null;
+            }
+        }
+        return element;
+    };
+
+    // The runtime merges option objects recursively. Check each object before
+    // merging it and leave arrays for the consumer to validate when read.
+    const copySafeOptions = options => {
+        const result = {};
+        for ( const key of Object.keys( options ) ) {
+            if ( key === '__proto__' || key === 'constructor' || key === 'prototype' || key === 'hasOwnProperty' ) continue;
+            const value = options[ key ];
+            result[ key ] = _.utils.is.hash( value ) ? copySafeOptions( value ) : value;
+        }
+        return result;
+    };
+
+    _.safeOptions = options => _.utils.is.hash( options ) ? copySafeOptions( options ) : {};
+
+    const cloneNode = node => {
         if ( node instanceof globalThis.Element ) {
-            if ( isSafeElement( node ) ) {
-                const element = node.cloneNode( false );
-                if ( deep && node.hasChildNodes() ) {
-                    element.append( ...cloneNodes( node.childNodes, deep ) );
-                }
-                return element;
+            const tag = node.localName;
+            const specific = ElementsAttributesMap.get( tag );
+            if ( !specific || node.namespaceURI !== 'http://www.w3.org/1999/xhtml' ) throw new TypeError( 'UNSAFE_NODE' );
+
+            let srcset;
+            for ( const { name, value } of node.attributes ) {
+                if ( name.startsWith( 'on' ) || !allowsAttribute( name, specific ) ) throw new TypeError( 'UNSAFE_NODE' );
+                const checked = safeAttributeValue( tag, name, value );
+                if ( checked === null ) throw new TypeError( 'UNSAFE_NODE' );
+                if ( name === 'srcset' && ( !checked || checked !== value ) ) srcset = checked;
             }
-            throw new TypeError( 'UNSAFE_NODE' );
+            const element = node.cloneNode( false );
+            if ( srcset === '' ) element.removeAttribute( 'srcset' );
+            else if ( srcset ) element.setAttribute( 'srcset', srcset );
+            if ( node.hasChildNodes() ) element.append( ...cloneNodes( node.childNodes ) );
+            return element;
         }
         if ( node instanceof globalThis.Text ) {
             return node.cloneNode();
@@ -4403,48 +4467,75 @@ FooGallery.utils.$, FooGallery.utils, FooGallery.utils.is, FooGallery.utils.fn);
         return null;
     };
 
-    const cloneNodes = ( nodes, deep = false ) => {
+    const cloneNodes = nodes => {
         const result = [];
         for ( const node of nodes ) {
-            const cloned = cloneNode( node, deep );
-            if ( cloned instanceof globalThis.Node ) {
-                result.push( cloned );
-            }
+            const cloned = cloneNode( node );
+            if ( cloned ) result.push( cloned );
         }
         return result;
     };
 
     let parserInstance;
-    const parser = () => {
-        if ( parserInstance instanceof globalThis.DOMParser ) return parserInstance;
-        return parserInstance = new globalThis.DOMParser();
-    };
+    // The HTML parser trims leading whitespace and normalizes carriage returns and NULLs.
+    const needsParsing = /[<&>\r\u0000]|^[\t\n\f \uFEFF]/;
 
     const toHTML = nodes => nodes.map( node => {
         if ( node.nodeType === 1 ) return node.outerHTML;
         // Preserve text across the caller's subsequent innerHTML parse.
-        if ( node.nodeType === 3 ) return node.nodeValue.replace( /&/g, '&amp;' ).replace( /</g, '&lt;' ).replace( />/g, '&gt;' );
-        return '';
+        return node.nodeValue.replace( /&/g, '&amp;' ).replace( /</g, '&lt;' ).replace( />/g, '&gt;' );
     } ).join( '' );
 
     _.safeParse = html => {
-        if ( typeof html === 'string' ) {
-            try {
-                const doc = parser().parseFromString( html, 'text/html' );
-                if ( doc.body.hasChildNodes() ) {
-                    const nodes = cloneNodes( doc.body.childNodes, true );
-                    return toHTML( nodes );
-                }
-            } catch ( e ) {
-                if ( e.message !== 'UNSAFE_NODE' ) {
-                    console.error( 'FooGallery.safeParse: Unexpected Error', e );
-                }
+        if ( typeof html !== 'string' || !html ) return '';
+        if ( !needsParsing.test( html ) ) return html;
+        try {
+            parserInstance = parserInstance || new globalThis.DOMParser();
+            const doc = parserInstance.parseFromString( html, 'text/html' );
+            return toHTML( cloneNodes( doc.body.childNodes ) );
+        } catch ( e ) {
+            if ( e.message !== 'UNSAFE_NODE' ) {
+                console.error( 'FooGallery.safeParse: Unexpected Error', e );
             }
         }
         return '';
     };
 } )( window.FooGallery );
+
 (function($, _, _utils, _is, _obj){
+
+    // Custom icon sets can also arrive through gallery DOM options. Parse them
+    // inertly and allow static SVG shapes alongside the supported HTML markup.
+    const svgElements = new Set("svg g path circle ellipse line polyline polygon rect defs clippath mask lineargradient radialgradient stop use symbol title desc".split(" "));
+    const svgAttributes = new Set("id class role focusable viewbox xmlns xmlns:xlink fill fill-rule fill-opacity clip-rule clip-path stroke stroke-width stroke-linecap stroke-linejoin stroke-miterlimit stroke-dasharray stroke-dashoffset stroke-opacity opacity width height x y x1 x2 y1 y2 cx cy r rx ry points d transform preserveaspectratio offset stop-color stop-opacity gradientunits gradienttransform spreadmethod maskunits maskcontentunits mask href xlink:href".split(" "));
+    const fragmentUrl = /^url\(\s*#[\w:.-]+\s*\)$/i;
+    const color = /^(?:[a-z][a-z0-9-]*|#[0-9a-f]{3,8}|(?:rgb|rgba|hsl|hsla|hwb|lab|lch|oklab|oklch)\([0-9e.,%+/\s-]+\))$/i;
+    let iconParser;
+    const iconNodes = function(html){
+        if (!_is.string(html)) return [];
+        const doc = (iconParser || (iconParser = new DOMParser())).parseFromString(html, "text/html");
+        for (const element of doc.body.querySelectorAll("*")) {
+            if (element.namespaceURI === "http://www.w3.org/2000/svg") {
+                if (!svgElements.has(element.localName.toLowerCase())) return [];
+                for (const attr of element.attributes) {
+                    const name = attr.name.toLowerCase();
+                    if (!svgAttributes.has(name) && !name.startsWith("aria-")) return [];
+                    // SVG references are limited to local fragment identifiers.
+                    if ((name === "href" || name === "xlink:href") && !/^#[\w:.-]+$/.test(attr.value)) return [];
+                    if (name === "mask" || name === "clip-path") {
+                        if (attr.value !== "none" && !fragmentUrl.test(attr.value)) return [];
+                    }
+                    if (name === "fill" || name === "stroke" || name === "stop-color") {
+                        if (!color.test(attr.value) && !fragmentUrl.test(attr.value)) return [];
+                    }
+                }
+            } else {
+                const shallow = element.cloneNode(false).outerHTML;
+                if (_.safeParse(shallow) !== shallow) return [];
+            }
+        }
+        return Array.from(doc.body.childNodes).filter(node => node.nodeType === 1 || node.nodeType === 3);
+    };
 
     _.Icons = _utils.Class.extend({
         construct: function(){
@@ -4508,12 +4599,12 @@ FooGallery.utils.$, FooGallery.utils, FooGallery.utils.is, FooGallery.utils.fn);
                 icons = _obj.extend(icons, setNameOrObject);
             }
 
-            var icon = _is.string(name) && icons.hasOwnProperty(name) ? icons[name].replace(/\[ICON_CLASS]/g, self.className + "-" + name) : null,
+            var icon = _is.string(name) && icons.hasOwnProperty(name) && _is.string(icons[name]) ? icons[name].replace(/\[ICON_CLASS]/g, self.className + "-" + name) : null,
                 classNames = [false, name, setName].map(function(val){
                     return val === false ? self.className : self.className + "-" + val;
                 }).join(" ");
 
-            return $(icon).addClass(classNames);
+            return $(iconNodes(icon)).addClass(classNames);
         },
         element: function(name, setNameOrObject){
             const self = this;
@@ -4529,9 +4620,10 @@ FooGallery.utils.$, FooGallery.utils, FooGallery.utils.is, FooGallery.utils.fn);
                 icons = _obj.extend(icons, setNameOrObject);
             }
 
-            const iconString = _is.string(name) && icons.hasOwnProperty(name) ? icons[name].replace(/\[ICON_CLASS]/g, self.className + "-" + name) : null;
+            const iconString = _is.string(name) && icons.hasOwnProperty(name) && _is.string(icons[name]) ? icons[name].replace(/\[ICON_CLASS]/g, self.className + "-" + name) : null;
             if ( iconString !== null ){
-                const fragment = document.createRange().createContextualFragment(iconString);
+                const fragment = document.createDocumentFragment();
+                fragment.append(...iconNodes(iconString));
                 const svg = fragment.querySelector("svg");
                 if ( svg ){
                     ["", "-" + name, "-" + setName].forEach(function(suffix){
@@ -4559,6 +4651,7 @@ FooGallery.utils.$, FooGallery.utils, FooGallery.utils.is, FooGallery.utils.fn);
     FooGallery.utils.is,
     FooGallery.utils.obj
 );
+
 (function($, _, _utils, _is, _obj) {
 
 	var DATA_NAME = "__FooGallerySwipe__",
@@ -5105,6 +5198,30 @@ FooGallery.utils.$, FooGallery.utils, FooGallery.utils.is, FooGallery.utils.fn);
 );
 (function ($, _, _utils, _is, _fn, _obj) {
 
+	const markupOptions = data => {
+		const options = _.safeOptions( data );
+		const paging = options.paging;
+		if ( _is.hash( paging ) && ( !Number.isSafeInteger( paging.size ) || paging.size < 0 ) ) {
+			delete paging.size;
+		}
+		return options;
+	};
+
+	// Bound layout retries for both percentage and pixel gutters.
+	const validGutterBound = value => Number.isSafeInteger( value ) && Math.abs( value ) <= 1000;
+
+	const mergeCarouselGutter = ( defaults, ...overrides ) => {
+		let gutter = { ...defaults };
+		for ( const override of overrides ) {
+			if ( !_is.hash( override ) ) continue;
+			const candidate = _obj.extend( {}, gutter, override );
+			if ( validGutterBound( candidate.min ) && validGutterBound( candidate.max ) && candidate.min <= candidate.max ) {
+				gutter = candidate;
+			}
+		}
+		return gutter;
+	};
+
 	_.TemplateFactory = _.Factory.extend(/** @lends FooGallery.TemplateFactory */{
 		/**
 		 * @summary A factory for galleries allowing them to be easily registered and created.
@@ -5173,13 +5290,24 @@ FooGallery.utils.$, FooGallery.utils, FooGallery.utils.is, FooGallery.utils.fn);
 		 */
 		make: function (options, element) {
 			element = _is.jq(element) ? element : $(element);
-            options = _obj.extend({}, options, element.data("foogallery"));
-            if (_.isMobile) {
-                options = _obj.extend({}, options, element.data("foogalleryMobile"));
-            }
+			const programmaticGutter = options?.template?.gutter;
+			const desktop = markupOptions( element.data( "foogallery" ) );
+			const mobile = _.isMobile ? markupOptions( element.data( "foogalleryMobile" ) ) : null;
+			options = _obj.extend( {}, options, desktop, mobile );
 			var self = this, type = self.type(options, element);
 			if (!self.contains(type)) return null;
+			if ( type === "carousel" ) {
+				const desktopGutter = desktop.template?.gutter;
+				const mobileGutter = mobile?.template?.gutter;
+				if ( desktopGutter !== undefined || mobileGutter !== undefined ) {
+					const defaults = self.registered.carousel.opt.template.gutter;
+					if ( !_is.hash( options.template ) ) options.template = {};
+					options.template.gutter = mergeCarouselGutter( defaults, programmaticGutter, desktopGutter, mobileGutter );
+				}
+			}
 			options = self.options(type, options);
+			// Derive the feed policy from the source of the option after merging.
+			options.itemsFromMarkup = Object.hasOwn( desktop, "items" ) || ( mobile !== null && Object.hasOwn( mobile, "items" ) );
 			return self._super(type, options, element);
 		},
 		type: function (options, element) {
@@ -5241,6 +5369,7 @@ FooGallery.utils.$, FooGallery.utils, FooGallery.utils.is, FooGallery.utils.fn);
 		FooGallery.utils.fn,
 		FooGallery.utils.obj
 );
+
 (function ($, _, _utils, _is, _fn, _str) {
 
 	var instance = 0;
@@ -5483,8 +5612,17 @@ FooGallery.utils.$, FooGallery.utils, FooGallery.utils.is, FooGallery.utils.fn);
 				self.$el.appendTo(parent);
 			}
 
-			var $sp;
-			if (!_is.empty(self.opt.scrollParent) && ($sp = $(self.opt.scrollParent)).length !== 0){
+			var $sp, scrollParent = self.opt.scrollParent;
+			if ( _is.string( scrollParent ) ) {
+				try {
+					$sp = $( document ).find( scrollParent );
+				} catch {
+					// An invalid selector falls back to the document.
+				}
+			} else if ( !_is.empty( scrollParent ) ) {
+				$sp = $( scrollParent );
+			}
+			if ( $sp && $sp.length !== 0 ) {
 				self.$scrollParent = $sp.is("html") ? $(document) : $sp;
 			} else {
 				self.$scrollParent = $(document);
@@ -6984,7 +7122,21 @@ FooGallery.utils.$, FooGallery.utils, FooGallery.utils.is, FooGallery.utils.fn);
 	FooGallery.utils.obj
 );
 
-(function ($, _, _utils, _is, _fn, _obj) {
+(function ($, _, _utils, _is, _fn) {
+
+	const requestFeed = ( url, fromMarkup ) => {
+		if ( !fromMarkup ) return $.ajax({ url, dataType: "json", jsonp: false });
+		const endpoint = new URL( url, document.baseURI );
+		if ( endpoint.origin !== window.location.origin ) return null;
+		// Fetch applies the same-origin restriction to each redirect.
+		return fetch( endpoint.href, {
+			mode: "same-origin",
+			headers: { Accept: "application/json", "X-Requested-With": "XMLHttpRequest" }
+		} ).then( response => {
+			if ( !response.ok ) throw new Error( "Item feed request failed" );
+			return response.json();
+		} );
+	};
 
 	_.Items = _.Component.extend(/** @lends FooGallery.Items.prototype */{
 		/**
@@ -7108,14 +7260,16 @@ FooGallery.utils.$, FooGallery.utils, FooGallery.utils.is, FooGallery.utils.fn);
 				def = $.Deferred();
 
 			var items = self.make(self.tmpl.$el.find(selectors.item.elem));
+			const url = _.safeUrl( option );
+			const request = url && requestFeed( url, self.tmpl.opt.itemsFromMarkup );
 
 			if (!_is.empty(option)) {
 				if (_is.array(option)) {
 					items.push.apply(items, self.make(option));
 					def.resolve(items);
-				} else if (_is.string(option)) {
-					$.get(option).then(function (response) {
-						items.push.apply(items, self.make(response));
+				} else if ( request ) {
+					request.then(function (response) {
+						if ( _is.array( response ) ) items.push.apply( items, self.make( response ) );
 						def.resolve(items);
 					}, function (jqXHR, textStatus, errorThrown) {
 						console.log("FooGallery: GET items error.", option, jqXHR, textStatus, errorThrown);
@@ -7354,7 +7508,8 @@ FooGallery.utils.$, FooGallery.utils, FooGallery.utils.is, FooGallery.utils.fn);
 				var e = self.tmpl.trigger("make-items", [arr]);
 				if (!e.isDefaultPrevented()) {
 					made = $.map(arr, function (obj) {
-						var type = self.type(obj), opt = _obj.extend(_is.hash(obj) ? obj : {}, {type: type});
+						var type = self.type(obj), opt = _.safeOptions( obj );
+						opt.type = type;
 						var item = _.components.make(type, self.tmpl, opt);
 						if (_is.element(obj)) {
 							if (item.parse(obj)) {
@@ -7644,9 +7799,9 @@ FooGallery.utils.$, FooGallery.utils, FooGallery.utils.is, FooGallery.utils.fn);
 		FooGallery,
 		FooGallery.utils,
 		FooGallery.utils.is,
-		FooGallery.utils.fn,
-		FooGallery.utils.obj
+		FooGallery.utils.fn
 );
+
 (function ($, _, _utils, _is, _fn, _obj, _str) {
 
 	_.Item = _.Component.extend(/** @lends FooGallery.Item.prototype */{
@@ -8329,7 +8484,10 @@ FooGallery.utils.$, FooGallery.utils, FooGallery.utils.is, FooGallery.utils.fn);
 			self.$wrap = $(el.querySelector(sel.wrap));
 			self.$loader = $(el.querySelector(sel.loader));
 
-			if ( !self.$el.length || !self.$inner.length || !self.$anchor.length || !self.$image.length ){
+			const image = self.$image.get( 0 );
+			const isPicture = image?.localName === "picture";
+			const img = isPicture ? image.querySelector( "img" ) : image;
+			if ( !self.$el.length || !self.$inner.length || !self.$anchor.length || !img || img.localName !== "img" ) {
 				console.error("FooGallery Error: Invalid HTML markup. Check the item markup for additional elements or malformed HTML in the title or description.", self);
 				self.isError = true;
 				self.tmpl.trigger("error-item", [self]);
@@ -8352,28 +8510,22 @@ FooGallery.utils.$, FooGallery.utils, FooGallery.utils.is, FooGallery.utils.fn);
 			self.href = data.href || self.$anchor.attr('href') || self.href;
 			self.download = data.download || self.download || self.href;
 
-			var $img;
-			if (self.$image.is("picture")){
+			if ( isPicture ) {
 				self.isPicture = true;
-				self.sources = self.$image.find("source").map(function(i, source){
-					return {
-						srcset: source.getAttribute(self.tmpl.opt.srcset),
-						type: source.getAttribute("type"),
-						media: source.getAttribute("media"),
-						sizes: source.getAttribute("sizes")
-					};
-				}).get();
-				$img = self.$image.find("img");
-			} else {
-				$img = self.$image;
+				self.sources = Array.from( image.querySelectorAll( "source" ), source => ({
+					srcset: _.readAttribute( source, self.tmpl.opt.srcset ) || source.getAttribute( "srcset" ),
+					type: source.getAttribute( "type" ),
+					media: source.getAttribute( "media" ),
+					sizes: source.getAttribute( "sizes" )
+				}) );
 			}
 
-			self.src = $img.attr(self.tmpl.opt.src) || self.src;
-			self.srcset = $img.attr(self.tmpl.opt.srcset) || self.srcset;
-			self.width = parseInt($img.attr("width")) || self.width;
-			self.height = parseInt($img.attr("height")) || self.height;
-			self.title = _.safeParse( $img.attr("title") || self.title );
-			self.alt = _.safeParse( $img.attr("alt") || self.alt );
+			self.src = _.readAttribute( img, self.tmpl.opt.src ) || img.getAttribute( "src" ) || self.src;
+			self.srcset = _.readAttribute( img, self.tmpl.opt.srcset ) || img.getAttribute( "srcset" ) || self.srcset;
+			self.width = parseInt( img.getAttribute( "width" ) ) || self.width;
+			self.height = parseInt( img.getAttribute( "height" ) ) || self.height;
+			self.title = _.safeParse( img.getAttribute( "title" ) || self.title );
+			self.alt = _.safeParse( img.getAttribute( "alt" ) || self.alt );
 
 			self.caption = _.safeParse( data.title || data.captionTitle || self.caption );
 			self.description = _.safeParse( data.description || data.captionDesc || self.description );
@@ -8381,7 +8533,7 @@ FooGallery.utils.$, FooGallery.utils, FooGallery.utils.is, FooGallery.utils.fn);
 			self.noLightbox = self.$anchor.hasClass(cls.noLightbox);
 			self.panelHide = self.$anchor.hasClass(cls.panelHide);
 			if (_is.exif(data.exif)){
-				self.exif = _obj.extend(self.exif, data.exif);
+				self.exif = _obj.extend(self.exif, _.safeOptions( data.exif ));
 				self.hasExif = true;
 			}
 			// enforce the max lengths for the caption and description
@@ -8406,13 +8558,13 @@ FooGallery.utils.$, FooGallery.utils, FooGallery.utils.is, FooGallery.utils.fn);
 			self.updateParsedCaption();
 
 			// if the image has no src url then set the placeholder
-			var img = $img.get(0);
 			if (!_is.string(img.src) || img.src.length === 0) {
 				if (!_is.string(self.placeholder) || self.placeholder.length === 0){
 					self.placeholder = self.createPlaceholder(self.width, self.height);
 				}
 				if (self.placeholder.length > 0){
-					img.src = self.placeholder;
+					const placeholder = _.safeUrl( self.placeholder, 'image' );
+					if ( placeholder ) img.src = placeholder;
 					self._undo.placeholder = true;
 				}
 			}
@@ -8518,20 +8670,7 @@ FooGallery.utils.$, FooGallery.utils, FooGallery.utils.is, FooGallery.utils.fn);
 		 * @private
 		 */
 		_setAttributes: function(element, attributes){
-			Object.entries( attributes ).forEach( ( [ key, value ] ) => {
-				if ( !_is.empty( value ) ) {
-					if ( key === "class" ) {
-						const classes = ( _is.array( value ) ? value : [ value ] )
-							.flatMap( className => _is.string( className ) ? className.split( " " ) : [] )
-							.map( p => p.trim() )
-							.filter( Boolean );
-
-						element.classList.add( ...classes );
-					} else {
-						element.setAttribute( key, _is.string( value ) ? value : JSON.stringify( value ) );
-					}
-				}
-			} );
+			_.setSafeAttributes( element, attributes );
 		},
 		/**
 		 * @summary Performs some checks for ShortPixel integration and WebP support.
@@ -8608,6 +8747,8 @@ FooGallery.utils.$, FooGallery.utils, FooGallery.utils.is, FooGallery.utils.fn);
 				self.placeholder = self.createPlaceholder(self.width, self.height);
 			}
 
+			const srcAttribute = self.isLoaded ? "src" : _.safeDataAttributeName( self.tmpl.opt.src );
+			const srcsetAttribute = self.isLoaded ? "srcset" : _.safeDataAttributeName( self.tmpl.opt.srcset );
 			var image = document.createElement("img");
 			self._setAttributes(image, attr.image);
 			var imageAttrs = {
@@ -8618,13 +8759,8 @@ FooGallery.utils.$, FooGallery.utils, FooGallery.utils.is, FooGallery.utils.fn);
 				"title": self.title,
 				"alt": self.alt
 			};
-			if (self.isLoaded){
-				imageAttrs["src"] = self.src;
-				imageAttrs["srcset"] = self.srcset;
-			} else {
-				imageAttrs[self.tmpl.opt.src] = self.src;
-				imageAttrs[self.tmpl.opt.srcset] = self.srcset;
-			}
+			if ( srcAttribute ) imageAttrs[srcAttribute] = self.src;
+			if ( srcsetAttribute ) imageAttrs[srcsetAttribute] = self.srcset;
 			self._setAttributes(image, imageAttrs);
 
 			var picture;
@@ -8638,11 +8774,7 @@ FooGallery.utils.$, FooGallery.utils, FooGallery.utils.is, FooGallery.utils.fn);
 							sizes: opt.sizes,
 							type: opt.type
 						};
-					if (self.isLoaded){
-						sourceAttrs["srcset"] = opt.srcset;
-					} else {
-						sourceAttrs[self.tmpl.opt.srcset] = opt.srcset;
-					}
+					if ( srcsetAttribute ) sourceAttrs[srcsetAttribute] = opt.srcset;
 
 					self._setAttributes(source, sourceAttrs);
 					picture.appendChild(source);
@@ -8704,9 +8836,7 @@ FooGallery.utils.$, FooGallery.utils, FooGallery.utils.is, FooGallery.utils.fn);
 					if (_is.hash(button) && _is.string(button.text)){
 						var captionButton = document.createElement("a");
 						captionButton.innerHTML = _.safeParse(button.text);
-						if (_is.string(button.url) && button.url.length > 0){
-							captionButton.href = button.url;
-						}
+						if ( !_.setSafeAttributes( captionButton, { href: button.url }, true ) ) return;
 						if (_is.string(button.rel) && button.rel.length > 0){
 							captionButton.rel = button.rel;
 						}
@@ -8719,9 +8849,7 @@ FooGallery.utils.$, FooGallery.utils, FooGallery.utils.is, FooGallery.utils.fn);
 						if ( buttonClasses.length > 0 ){
 							captionButton.className = buttonClasses;
 						}
-						if (_is.hash(button.attr)){
-							self._setAttributes(captionButton, button.attr);
-						}
+						if ( !_.setSafeAttributes( captionButton, button.attr, true ) ) return;
 						// Validate the complete button after custom attributes have been applied.
 						captionButtons.insertAdjacentHTML("beforeend", _.safeParse(captionButton.outerHTML));
 					}
@@ -8989,44 +9117,53 @@ FooGallery.utils.$, FooGallery.utils, FooGallery.utils.is, FooGallery.utils.fn);
 					return def.reject("Unable to find img element.");
 				}
 				var ph_src = img.src, ph_srcset = img.srcset;
+				const src = _.safeUrl( self.src, 'image' );
+				const srcset = _.safeSrcset( self.srcset );
 				img.onload = function () {
 					img.onload = img.onerror = null;
 					def.resolve(img);
 				};
 				img.onerror = function () {
 					img.onload = img.onerror = null;
-					if (!_is.empty(ph_src)) {
-						img.src = ph_src;
+					const placeholder = _.safeUrl( ph_src, 'image' );
+					const placeholders = _.safeSrcset( ph_srcset );
+					if ( placeholder ) {
+						img.src = placeholder;
 					} else {
 						img.removeAttribute("src");
 					}
-					if (!_is.empty(ph_srcset)) {
-						img.srcset = ph_srcset;
+					if ( placeholders ) {
+						img.srcset = placeholders;
 					} else {
 						img.removeAttribute("srcset");
 					}
 					def.reject(img);
 				};
 				// set everything in motion by setting the src & srcset
+				let hasPictureSource = false;
 				if (self.isPicture){
 					self.$image.find("source").each(function(i, source){
-						var srcset = source.getAttribute(self.tmpl.opt.srcset);
-						if (!_is.empty(srcset)){
-							source.srcset = srcset;
+						const current = source.getAttribute( "srcset" );
+						const candidate = _.safeSrcset( _.readAttribute( source, self.tmpl.opt.srcset ) || current );
+						if ( candidate ) {
+							if ( candidate !== current ) source.srcset = candidate;
+							hasPictureSource = true;
 						}
 					});
+				}
+				if ( !src && !srcset && !hasPictureSource ) {
+					img.onload = img.onerror = null;
+					return def.reject( img );
 				}
 
                 const { opt: { cors } } = self.tmpl;
                 if ( _is.string( cors ) ) {
-                    if ( img.crossOrigin === null && _.isCrossOrigin(self.src) ) {
+                    if ( src && img.crossOrigin === null && _.isCrossOrigin( src ) ) {
                         img.crossOrigin = cors;
                     }
 				}
-                if (!_is.empty(self.srcset)){
-                    img.srcset = self.srcset;
-                }
-				img.src = self.src;
+				if ( srcset ) img.srcset = srcset;
+				if ( src ) img.src = src;
 				if (img.complete){
 					img.onload();
 				}
@@ -9154,14 +9291,15 @@ FooGallery.utils.$, FooGallery.utils, FooGallery.utils.is, FooGallery.utils.fn);
 		onDownloadClick: function (e) {
 			var self = e.data.self,
 				$button = $(e.target).closest(".fg-download-button"),
-				url = $button.attr("data-download") || $button.prop("href") || self.download;
+				url = _.safeUrl( $button.attr("data-download") )
+					|| _.safeUrl( $button.attr("href") ) || _.safeUrl( self.download );
 
-			if (_is.string(url) && url.length > 0 && _is.fn(_.downloadImage)) {
+			if ( _is.fn( _.downloadImage ) ) {
 				e.preventDefault();
 				e.stopPropagation();
-				_.downloadImage(url).catch(function(err){
+				if ( url ) _.downloadImage( url ).catch( function( err ){
 					console.error(err);
-				});
+				} );
 			}
 		}
 	});
@@ -9812,18 +9950,18 @@ FooGallery.utils.$, FooGallery.utils, FooGallery.utils.is, FooGallery.utils.fn);
 				var $item = $(el), label = $item.data("label"), $sr = $item.find(sel.reader);
 				// if we have an original value and a screen-reader element then update it
 				if (_is.string(label) && $sr.length !== 0) {
-					$sr.html(label);
+					$sr.text(label);
 				}
 			});
 			// next find the newly selected item and set it as selected
 			self.$items.eq(index).addClass(cls.selected).each(function (i, el) {
 				// we need to update the items screen-reader text to appropriately show it as selected using the value of the labels.current option
-				var $item = $(el), $sr = $item.find(sel.reader), label = $sr.html();
+				var $item = $(el), $sr = $item.find(sel.reader), label = $sr.text();
 				// if we have a current label to backup and a screen-reader element then update it
 				if (_is.string(label) && $sr.length !== 0) {
 					// store the original screen-reader text so we can revert it later
 					$item.data("label", label);
-					$sr.html(il8n.current);
+					$sr.text(il8n.current);
 				}
 			});
 		},
@@ -9842,7 +9980,8 @@ FooGallery.utils.$, FooGallery.utils, FooGallery.utils.is, FooGallery.utils.fn);
 			text = _is.string(text) ? text : pageNumber;
 			label = _is.string(label) ? label : "";
 			var self = this, opt = self.pages.opt, cls = self.pages.cls;
-			var $link = $("<a/>", {"class": cls.link, "href": "#page-" + pageNumber}).html(text).on("click.foogallery", {self: self, page: pageNumber}, self.onLinkClick);
+			// Button labels may contain formatting, but DOM-sourced options are untrusted.
+			var $link = $("<a/>", {"class": cls.link, "href": "#page-" + pageNumber}).html(_.safeParse(text + "")).on("click.foogallery", {self: self, page: pageNumber}, self.onLinkClick);
 			if (!_is.empty(label)){
 				$link.attr("title", label.replace(/\{PAGE}/g, pageNumber).replace(/\{LIMIT}/g, opt.limit + ""));
 			}
@@ -9897,6 +10036,7 @@ FooGallery.utils.$, FooGallery.utils, FooGallery.utils.is, FooGallery.utils.fn);
 	FooGallery.utils,
 	FooGallery.utils.is
 );
+
 (function($, _, _utils, _is, _obj, _fn, _t){
 
     var instance_id = 0;
@@ -12272,8 +12412,11 @@ FooGallery.utils.$, FooGallery.utils, FooGallery.utils.is, FooGallery.utils.fn);
                 img.onload = img.onerror = null;
                 $thumb.removeClass(states.allLoading).addClass(states.error);
             };
-            img.src = item.src;
-            img.srcset = item.srcset;
+            const src = _.safeUrl( item.src, 'image' );
+            const srcset = _.safeSrcset( item.srcset );
+            if ( !src && !srcset ) return img.onerror();
+            if ( src ) img.src = src;
+            if ( srcset ) img.srcset = srcset;
             if (img.complete){
                 img.onload();
             }
@@ -13012,7 +13155,7 @@ FooGallery.utils.$, FooGallery.utils, FooGallery.utils.is, FooGallery.utils.fn);
             this.allFullClasses = [this.cls.fullWidth, this.cls.fullHeight].join(" ");
         },
         doCreateContent: function(){
-            return $('<img/>').attr(this.opt.attrs);
+            return $( _.setSafeAttributes( document.createElement( 'img' ), this.opt.attrs ) );
         },
         resize: function(){
             var self = this;
@@ -13045,6 +13188,8 @@ FooGallery.utils.$, FooGallery.utils, FooGallery.utils.is, FooGallery.utils.fn);
         doLoad: function(){
             var self = this;
             return $.Deferred(function(def){
+                const src = _.safeUrl( self.item.href, 'image' );
+                if ( !src ) return def.reject( 'Invalid image URL' );
                 var img = self.$content.get(0);
                 img.alt = self.item.alt;
                 img.onload = function () {
@@ -13057,12 +13202,12 @@ FooGallery.utils.$, FooGallery.utils, FooGallery.utils.is, FooGallery.utils.fn);
                 };
                 const { opt: { cors } } = self.panel.tmpl;
                 if ( _is.string( cors ) ) {
-                    if ( img.crossOrigin === null && _.isCrossOrigin(self.item.href) ) {
+                    if ( img.crossOrigin === null && _.isCrossOrigin( src ) ) {
                         img.crossOrigin = cors;
                     }
                 }
                 // set everything in motion by setting the src
-                img.src = self.item.href;
+                img.src = src;
                 if (img.complete){
                     img.onload();
                 }
@@ -13099,6 +13244,7 @@ FooGallery.utils.$, FooGallery.utils, FooGallery.utils.is, FooGallery.utils.fn);
     FooGallery.utils.is,
     FooGallery.utils.obj
 );
+
 (function($, _, _utils, _obj){
 
     _.Panel.Iframe = _.Panel.Media.extend({
@@ -13109,11 +13255,13 @@ FooGallery.utils.$, FooGallery.utils, FooGallery.utils.is, FooGallery.utils.fn);
             _obj.extend(this.sel, panel.sel.iframe);
         },
         doCreateContent: function(){
-            return $('<iframe/>').attr(this.opt.attrs);
+            return $( _.setSafeAttributes( document.createElement( 'iframe' ), this.opt.attrs ) );
         },
         doLoad: function(){
             var self = this;
             return $.Deferred(function(def){
+                const src = _.safeUrl( self.item.href );
+                if ( !src ) return def.reject( 'Invalid iframe URL' );
                 self.$content.off("load error").on({
                     'load': function(){
                         self.$content.off("load error");
@@ -13124,7 +13272,7 @@ FooGallery.utils.$, FooGallery.utils, FooGallery.utils.is, FooGallery.utils.fn);
                         def.reject(self);
                     }
                 });
-                self.$content.attr("src", self.item.href);
+                self.$content.attr("src", src);
             }).promise();
         }
     });
@@ -13156,7 +13304,8 @@ FooGallery.utils.$, FooGallery.utils, FooGallery.utils.is, FooGallery.utils.fn);
     FooGallery.utils,
     FooGallery.utils.obj
 );
-(function($, _, _utils, _obj, _str){
+
+(function($, _, _obj){
 
     _.Panel.Html = _.Panel.Media.extend({
         construct: function(panel, item){
@@ -13167,27 +13316,33 @@ FooGallery.utils.$, FooGallery.utils, FooGallery.utils.is, FooGallery.utils.fn);
             this.$target = null;
         },
         doCreate: function(){
-            if (this._super()){
-                if (!_str.startsWith(this.item.href, '#') || (this.$target = $(this.item.href)).length === 0){
-                    this.$target = null;
+            const href = this.item.href;
+            if ( typeof href !== 'string' || !href.startsWith( '#' ) || href.length === 1 ) return false;
+            const id = href.slice( 1 );
+            let target = document.getElementById( id );
+            if ( !target && id.includes( '%' ) ) {
+                try {
+                    target = document.getElementById( decodeURIComponent( id ) );
+                } catch {
                     return false;
                 }
-                return true;
             }
-            return false;
+            if ( !target ) return false;
+            this.$target = $( target );
+            return this._super();
         },
         doCreateContent: function(){
-            return $('<div/>').attr(this.opt.attrs);
+            return $( _.setSafeAttributes( document.createElement( 'div' ), this.opt.attrs ) );
         },
         doAppendTo: function( parent ){
             if (this._super( parent )){
-                this.$content.append(this.$target.contents());
+                this.$content.get( 0 ).append( ...this.$target.get( 0 ).childNodes );
                 return true;
             }
             return false;
         },
         doDetach: function(){
-            this.$target.append(this.$content.contents());
+            this.$target.get( 0 ).append( ...this.$content.get( 0 ).childNodes );
             return this._super();
         }
     });
@@ -13209,10 +13364,9 @@ FooGallery.utils.$, FooGallery.utils, FooGallery.utils.is, FooGallery.utils.fn);
 })(
     FooGallery.$,
     FooGallery,
-    FooGallery.utils,
-    FooGallery.utils.obj,
-    FooGallery.utils.str
+    FooGallery.utils.obj
 );
+
 (function($, _, _is, _obj){
 
     _.Lightbox = _.Panel.extend({
@@ -13262,7 +13416,7 @@ FooGallery.utils.$, FooGallery.utils, FooGallery.utils.is, FooGallery.utils.fn);
         var data = this.$el.data("foogalleryLightbox"),
             enabled = this.opt.lightbox.enabled || _is.hash(data) || (this.$el.length > 0 && this.el.hasAttribute("data-foogallery-lightbox"));
 
-        this.opt.lightbox = _obj.extend({}, this.opt.panel, this.opt.lightbox, { enabled: enabled }, data, this.opt.mobileLightbox);
+        this.opt.lightbox = _obj.extend({}, this.opt.panel, this.opt.lightbox, { enabled: enabled }, _.safeOptions( data ), this.opt.mobileLightbox);
         this.lightbox = enabled ? new _.Lightbox(this, this.opt.lightbox) : null;
     });
 
@@ -14079,7 +14233,7 @@ FooGallery.utils.$, FooGallery.utils, FooGallery.utils.is, FooGallery.utils.fn);
             var self = this;
             self.$el = _is.jq(element) ? element : $(element);
             self.el = self.$el.get(0);
-            self.opt = _obj.extend({}, _.StackAlbum.defaults, options, self.$el.data('foogallery'));
+            self.opt = _obj.extend({}, _.StackAlbum.defaults, options, _.safeOptions( self.$el.data('foogallery') ));
             self.$back = self.$el.find('.fg-header-back');
             self.$active = self.$el.find('.fg-header-active');
             self.$piles = self.$el.find('.fg-piles');
@@ -14279,7 +14433,7 @@ FooGallery.utils.$, FooGallery.utils, FooGallery.utils.is, FooGallery.utils.fn);
             var self = this;
             self.album = album;
             self.$el = _is.jq(element) ? element : $(element);
-            self.opt = _obj.extend({}, _.StackAlbum.Pile.defaults, options, self.$el.data());
+            self.opt = _obj.extend({}, _.StackAlbum.Pile.defaults, options, _.safeOptions( self.$el.data() ));
             self.title = self.opt.title;
             self.description = self.opt.description;
             self.captionAlignment = ['left', 'center', 'right'].indexOf(self.opt.captionAlignment) !== -1 ? self.opt.captionAlignment : 'center';
@@ -14303,9 +14457,10 @@ FooGallery.utils.$, FooGallery.utils, FooGallery.utils.is, FooGallery.utils.fn);
                     $('<span/>', {'class': 'fg-pile-cover-count', text: self.items.length})
                 );
 
-                if ( self.description ) {
+                const description = _.safeParse( self.description );
+                if ( description ) {
                     $coverContent.append(
-                        $('<span/>', {'class': 'fg-pile-cover-description', html: self.description})
+                        $('<span/>', {'class': 'fg-pile-cover-description', html: description})
                     );
                 }
 
@@ -14478,7 +14633,7 @@ FooGallery.utils.$, FooGallery.utils, FooGallery.utils.is, FooGallery.utils.fn);
             var self = this;
             self.pile = pile;
             self.$el = _is.jq(element) ? element : $(element);
-            self.opt = _obj.extend({}, _.StackAlbum.Item.defaults, options, self.$el.data());
+            self.opt = _obj.extend({}, _.StackAlbum.Item.defaults, options, _.safeOptions( self.$el.data() ));
             self.$thumb = self.$el.find('.fg-pile-item-thumb');
             self.$image = self.$el.find('.fg-pile-item-image');
             self.isLoaded = false;
@@ -14508,24 +14663,25 @@ FooGallery.utils.$, FooGallery.utils, FooGallery.utils.is, FooGallery.utils.fn);
             return self._loading = $.Deferred(function(def){
                 self.$el.addClass('fg-loading');
                 self.isLoading = true;
+                const image = self.$image.get( 0 );
+                const src = _.safeUrl( _.readAttribute( image, self.opt.src ), 'image' );
+                const srcset = _.safeSrcset( _.readAttribute( image, self.opt.srcset ) );
+                const finish = success => {
+                    self.$image.off('.foogallery');
+                    self.$el.removeClass('fg-loading');
+                    self.isLoading = false;
+                    self.isLoaded = true;
+                    if ( success ) def.resolve();
+                    else def.reject();
+                };
+                if ( !image ) return finish( false );
+                if ( !src && !srcset && image.complete ) return finish( image.naturalWidth > 0 );
                 self.$image.on({
-                    'load.foogallery': function(){
-                        self.$image.off('.foogallery');
-                        self.$el.removeClass('fg-loading');
-                        self.isLoading = false;
-                        self.isLoaded = true;
-                        def.resolve();
-                    },
-                    'error.foogallery': function(){
-                        self.$image.off('.foogallery');
-                        self.$el.removeClass('fg-loading');
-                        self.isLoading = false;
-                        self.isLoaded = true;
-                        def.reject();
-                    }
+                    'load.foogallery': () => finish( true ),
+                    'error.foogallery': () => finish( false ),
                 });
-                self.$image.prop('src', self.$image.attr(self.opt.src))
-                    .prop('srcset', self.$image.attr(self.opt.srcset));
+                if ( srcset ) image.srcset = srcset;
+                if ( src ) image.src = src;
             }).promise();
         }
     });
@@ -15211,45 +15367,51 @@ FooGallery.utils.$, FooGallery.utils, FooGallery.utils.is, FooGallery.utils.fn);
                 showPerSide = self.getShowPerSide();
             }
 
-            const result = {
-                zIndex: showPerSide + 10,
-                gutter: gutter,
-                perSide: showPerSide,
-                side: []
-            };
+            // Retry without adding a stack frame for every gutter value.
+            retryLayout: while ( true ) {
+                const result = {
+                    zIndex: showPerSide + 10,
+                    gutter: gutter,
+                    perSide: showPerSide,
+                    side: []
+                };
 
-            if ( itemWidth > 0 ) {
-                let offset = itemWidth, zIndex = result.zIndex - 1;
-                for (let i = 0; i < showPerSide; i++, zIndex--){
-                    const z = self.getSequentialZFromScale( i, self.opt.scale, self.opt.perspective );
-                    const width = self.scaleToZ( itemWidth, z, self.opt.perspective );
-                    const diff = ( itemWidth - width ) / 2;
+                if ( itemWidth > 0 ) {
+                    let offset = itemWidth, zIndex = result.zIndex - 1;
+                    for (let i = 0; i < showPerSide; i++, zIndex--){
+                        const z = self.getSequentialZFromScale( i, self.opt.scale, self.opt.perspective );
+                        const width = self.scaleToZ( itemWidth, z, self.opt.perspective );
+                        const diff = ( itemWidth - width ) / 2;
 
-                    offset -= diff;
+                        offset -= diff;
 
-                    const gutterStep = 1;
-                    const gutterValue = self.opt.gutter.unit === "%" ? itemWidth * Math.abs( gutter / 100 ) : Math.abs( gutter );
-                    const gutterOffset = self.opt.gutter.unit === "%" ? self.scaleToZ( gutterValue, z, self.opt.perspective ) : gutterValue;
-                    if (gutter > 0){
-                        offset += gutterOffset;
-                    } else {
-                        offset -= gutterOffset;
-                    }
-                    if ( offset + width + diff > maxOffset ){
-                        if ( gutter - gutterStep < self.opt.gutter.min ){
-                            return self.calculate( itemWidth, maxOffset, self.opt.gutter.max, showPerSide - 1);
+                        const gutterValue = self.opt.gutter.unit === "%" ? itemWidth * Math.abs( gutter / 100 ) : Math.abs( gutter );
+                        const gutterOffset = self.opt.gutter.unit === "%" ? self.scaleToZ( gutterValue, z, self.opt.perspective ) : gutterValue;
+                        if (gutter > 0){
+                            offset += gutterOffset;
+                        } else {
+                            offset -= gutterOffset;
                         }
-                        return self.calculate( itemWidth, maxOffset, gutter - gutterStep, showPerSide);
+                        if ( offset + width + diff > maxOffset ){
+                            const nextGutter = gutter - 1;
+                            if ( nextGutter < gutter && nextGutter >= self.opt.gutter.min ){
+                                gutter = nextGutter;
+                            } else {
+                                gutter = self.opt.gutter.max;
+                                showPerSide -= 1;
+                            }
+                            continue retryLayout;
+                        }
+
+                        const x = self.getVectorX( offset, z, self.opt.perspective );
+
+                        offset += width + diff;
+
+                        result.side.push({x: x, z: z, zIndex: zIndex });
                     }
-
-                    const x = self.getVectorX( offset, z, self.opt.perspective );
-
-                    offset += width + diff;
-
-                    result.side.push({x: x, z: z, zIndex: zIndex });
                 }
+                return result;
             }
-            return result;
         },
         cleanup: function( selector, className, exclude ){
             const self = this;

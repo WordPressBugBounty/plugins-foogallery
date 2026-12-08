@@ -42,8 +42,125 @@ if ( ! class_exists( 'FooGallery_Pro_Promotion' ) ) {
             'foogallery-import-export'     => 'https://fooplugins.com/documentation/foogallery/getting-started-foogallery/import-export/'
 		);
 
+		/**
+		 * User meta key that stores the promo boxes a user has dismissed.
+		 */
+		const DISMISSED_META_KEY = 'foogallery_dismissed_promos';
+
+		/**
+		 * AJAX action and nonce action used to dismiss a promo box.
+		 */
+		const DISMISS_ACTION = 'foogallery_promo_dismiss';
+
+		/**
+		 * Upper bound on stored dismissals, so the user meta value stays small.
+		 */
+		const MAX_DISMISSED = 200;
+
 		function __construct() {
 			add_action( 'admin_init', array( $this, 'include_promos' ) );
+			add_action( 'wp_ajax_' . self::DISMISS_ACTION, array( __CLASS__, 'ajax_dismiss_promo' ) );
+		}
+
+		/**
+		 * Normalises a promo id so it is safe to store and compare.
+		 *
+		 * @param mixed $promo_id Raw promo id.
+		 *
+		 * @return string Sanitized id, or an empty string when invalid.
+		 */
+		public static function normalize_promo_id( $promo_id ) {
+			if ( ! is_string( $promo_id ) ) {
+				return '';
+			}
+
+			$promo_id = sanitize_key( $promo_id );
+
+			return strlen( $promo_id ) > 100 ? '' : $promo_id;
+		}
+
+		/**
+		 * Returns the promo ids the user has dismissed.
+		 *
+		 * @param int $user_id User id. Defaults to the current user.
+		 *
+		 * @return array Map of promo id => dismissal timestamp.
+		 */
+		public static function get_dismissed_promos( $user_id = 0 ) {
+			$user_id = $user_id ? absint( $user_id ) : get_current_user_id();
+			if ( ! $user_id ) {
+				return array();
+			}
+
+			$dismissed = get_user_meta( $user_id, self::DISMISSED_META_KEY, true );
+
+			return is_array( $dismissed ) ? $dismissed : array();
+		}
+
+		/**
+		 * Returns true if the user has dismissed the promo box.
+		 *
+		 * @param string $promo_id Promo field id.
+		 * @param int    $user_id  User id. Defaults to the current user.
+		 *
+		 * @return bool
+		 */
+		public static function is_promo_dismissed( $promo_id, $user_id = 0 ) {
+			$promo_id = self::normalize_promo_id( $promo_id );
+
+			return '' !== $promo_id && array_key_exists( $promo_id, self::get_dismissed_promos( $user_id ) );
+		}
+
+		/**
+		 * Records that the user dismissed the promo box.
+		 *
+		 * @param string $promo_id Promo field id.
+		 * @param int    $user_id  User id. Defaults to the current user.
+		 *
+		 * @return bool True when the dismissal is stored.
+		 */
+		public static function dismiss_promo( $promo_id, $user_id = 0 ) {
+			$promo_id = self::normalize_promo_id( $promo_id );
+			$user_id  = $user_id ? absint( $user_id ) : get_current_user_id();
+			if ( '' === $promo_id || ! $user_id ) {
+				return false;
+			}
+
+			$dismissed = self::get_dismissed_promos( $user_id );
+			if ( array_key_exists( $promo_id, $dismissed ) ) {
+				return true;
+			}
+
+			$dismissed[ $promo_id ] = time();
+			if ( count( $dismissed ) > self::MAX_DISMISSED ) {
+				$dismissed = array_slice( $dismissed, -self::MAX_DISMISSED, null, true );
+			}
+
+			return false !== update_user_meta( $user_id, self::DISMISSED_META_KEY, $dismissed );
+		}
+
+		/**
+		 * AJAX handler: dismisses one promo box for the current user.
+		 */
+		public static function ajax_dismiss_promo() {
+			check_ajax_referer( self::DISMISS_ACTION, 'nonce' );
+
+			$post_type = get_post_type_object( FOOGALLERY_CPT_GALLERY );
+			$capability = $post_type ? $post_type->cap->edit_posts : 'edit_posts';
+			if ( ! current_user_can( $capability ) ) {
+				wp_send_json_error( null, 403 );
+			}
+
+			$promo_id = isset( $_POST['promo'] ) ? self::normalize_promo_id( wp_unslash( $_POST['promo'] ) ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Sanitized by normalize_promo_id().
+			if ( '' === $promo_id ) {
+				wp_send_json_error( null, 400 );
+			}
+
+			if ( ! self::dismiss_promo( $promo_id ) ) {
+				wp_send_json_error( null, 500 );
+			}
+
+			wp_send_json_success();
 		}
 
 		/**
@@ -450,9 +567,7 @@ if ( ! class_exists( 'FooGallery_Pro_Promotion' ) ) {
 		 * @return bool
 		 */
 		private function can_show_promo() {
-			return class_exists( 'FooGallery_Admin_Trial_Experience' )
-				? FooGallery_Admin_Trial_Experience::marketing_allowed()
-				: foogallery_get_setting( 'pro_promo_disabled' ) !== 'on';
+			return foogallery_can_show_promotions( 'editor' );
 		}
 
 		/**
@@ -520,7 +635,7 @@ if ( ! class_exists( 'FooGallery_Pro_Promotion' ) ) {
 			$settings['settings'][] = array(
 				'id'      => 'pro_promo_disabled',
 				'title'   => __( 'Disable PRO Promotions', 'foogallery' ),
-				'desc'    => __( 'Disable all premium upsell promotions throughout the WordPress admin.', 'foogallery' ),
+				'desc'    => __( 'Hide PRO upsells, trial offers and cross-promotions for other FooPlugins products. The Features and Help pages still list PRO features.', 'foogallery' ),
 				'type'    => 'checkbox',
 				'tab'     => 'advanced',
 				'section' => __( 'WordPress Admin', 'foogallery' ),

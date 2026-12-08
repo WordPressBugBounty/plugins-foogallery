@@ -61,6 +61,14 @@ if ( ! class_exists( 'FooGallery_Shortcodes' ) ) {
 				$args['template'] = $args['layout'];
 			}
 
+			// Masonry accepts thumbnail_size as a single width.
+			if ( isset( $args['thumbnail_size'] ) && is_numeric( $args['thumbnail_size'] ) ) {
+				if ( ! array_key_exists( 'thumbnail_width', $args ) ) {
+					$args['thumbnail_width'] = $args['thumbnail_size'];
+				}
+				unset( $args['thumbnail_size'] );
+			}
+
 			$args = $this->normalize_shortcode_thumbnail_size_arg( $args, 'thumbnail_size' );
 			$args = $this->normalize_shortcode_thumbnail_size_arg( $args, 'thumbnail_dimensions' );
 
@@ -90,14 +98,18 @@ if ( ! class_exists( 'FooGallery_Shortcodes' ) ) {
 		 * @return array
 		 */
 		function normalize_shortcode_thumbnail_size_arg( $args, $key ) {
-			if ( ! array_key_exists( $key, $args ) || is_array( $args[ $key ] ) ) {
+			if ( ! array_key_exists( $key, $args ) ) {
 				return $args;
 			}
 
-			$thumbnail_size = $this->parse_shortcode_thumbnail_size( $args[ $key ] );
+			$thumbnail_size = is_array( $args[ $key ] )
+				? foogallery_sanitize_thumbnail_dimensions( $args[ $key ] )
+				: $this->parse_shortcode_thumbnail_size( $args[ $key ] );
 
-			if ( false !== $thumbnail_size ) {
+			if ( $thumbnail_size ) {
 				$args[ $key ] = $thumbnail_size;
+			} else {
+				unset( $args[ $key ] );
 			}
 
 			return $args;

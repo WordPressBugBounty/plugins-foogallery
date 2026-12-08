@@ -233,9 +233,9 @@ if (!class_exists('FooGallery_Attachment_Fields')) {
 								}
 
 							    // If submitted field is empty
-							    // We add errors to the post object with the "error_text" parameter if set in the options
+							    // Field providers must translate error_text when defining it; preserve the supplied message here.
 							    if ( strlen( trim( $value ) ) == 0 && isset( $values['error_text'] ) ) {
-								    $post['errors'][ $field ]['errors'][] = __( $values['error_text'] );
+								    $post['errors'][ $field ]['errors'][] = $values['error_text'];
 								    // Otherwise we update the custom field
 							    } else {
 								    update_post_meta( $post_id, '_' . $field, $value );

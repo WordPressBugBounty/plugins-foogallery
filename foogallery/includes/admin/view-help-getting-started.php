@@ -4,6 +4,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by view-help.php inside FooGallery_Admin_Menu::foogallery_help(); this variable is local to the rendering function, not a new global.
 $migrator_install_url = wp_nonce_url(
     add_query_arg(
         array(
@@ -15,8 +16,11 @@ $migrator_install_url = wp_nonce_url(
     'install-plugin_foogallery-migrate'
 );
 
+// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by view-help.php inside FooGallery_Admin_Menu::foogallery_help(); this variable is local to the rendering function, not a new global.
 $migrator_link = sprintf( '<a href="%s" target="_blank">%s</a>', 'https://wordpress.org/plugins/foogallery-migrate/', __( 'Find out more!', 'foogallery' ) );
+// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by view-help.php inside FooGallery_Admin_Menu::foogallery_help(); this variable is local to the rendering function, not a new global.
 $migrator_admin_url = foogallery_admin_url_for_page( 'foogallery-migrate' );
+// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by view-help.php inside FooGallery_Admin_Menu::foogallery_help(); this variable is local to the rendering function, not a new global.
 $demos_created = foogallery_get_setting( 'demo_content' ) === 'on';
 
 ?>
@@ -29,7 +33,7 @@ $demos_created = foogallery_get_setting( 'demo_content' ) === 'on';
             <a href="#create" class="foogallery-admin-help-button"><?php esc_html_e( 'Getting Started', 'foogallery' ); ?></a>
             <a href="#demo-content" class="foogallery-admin-help-button"><?php esc_html_e( 'Create Demos', 'foogallery' ); ?></a>
             <a href="#migrator" class="foogallery-admin-help-button"><?php esc_html_e( 'Migrate', 'foogallery' ); ?></a>
-            <a target="_blank" class="foogallery-admin-help-button foogallery-admin-help-button-active" href="<?php echo esc_url ( $plugin_url ); ?>"><?php echo esc_html__( 'Visit our Homepage', 'foogallery' ); ?><i class="dashicons dashicons-external"></i></a>
+            <a target="_blank" class="foogallery-admin-help-button foogallery-admin-help-button-active" href="<?php echo esc_url ( $plugin_url ); ?>"><?php echo esc_html__( 'Visit our Homepage', 'foogallery' ); ?><?php echo foogallery_admin_icon( 'dashicons-external', 'i' ); ?></a>
 		</header>
 	</section>
 

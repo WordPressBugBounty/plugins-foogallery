@@ -33,12 +33,15 @@ if ( ! class_exists( 'FooGallery_Whitelabelling_Compatibility' ) ) {
 		public static function snapshot_legacy_state() {
 			$snapshot = get_option( self::OPTION, false );
 			if ( 'yes' === $snapshot || 'no' === $snapshot ) {
+				if ( ! array_key_exists( self::OPTION, wp_load_alloptions() ) ) {
+					wp_set_option_autoload( self::OPTION, true );
+				}
 				return $snapshot;
 			}
 
 			$grandfathered = self::legacy_extension_is_active() ? 'yes' : 'no';
 			if ( false === $snapshot ) {
-				add_option( self::OPTION, $grandfathered, '', false );
+				add_option( self::OPTION, $grandfathered, '', true );
 			}
 
 			return self::is_grandfathered() ? 'yes' : 'no';

@@ -88,6 +88,13 @@ class FooGallery_Template_Loader {
 		global $current_foogallery_template;
 
 		$args = foogallery_strip_custom_attribute_render_args( $args );
+		$args = foogallery_sanitize_thumbnail_dimension_settings( $args );
+		// Keep an empty result from an explicit override distinct from the block's empty default.
+		if ( ! empty( $args['attachment_ids'] ) ) {
+			$args['attachment_ids'] = $this->get_viewable_attachment_ids( $args['attachment_ids'] );
+		} elseif ( is_array( $args ) ) {
+			unset( $args['attachment_ids'] );
+		}
 
 		//set the arguments
 		$current_foogallery_arguments = $args;
@@ -114,6 +121,10 @@ class FooGallery_Template_Loader {
 			echo get_the_password_form( $current_foogallery->_post ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 			$current_foogallery = null;
 			return;
+		}
+
+		if ( isset( $args['attachment_ids'] ) ) {
+			$current_foogallery->set_attachment_ids( $args['attachment_ids'] );
 		}
 
 		//find the gallery template we will use to render the gallery
@@ -144,14 +155,8 @@ class FooGallery_Template_Loader {
 			}
 		}
 
-		//potentially override attachment_ids from arguments
-		$attachment_ids = $this->get_arg( $args, 'attachment_ids', false );
-		if ( $attachment_ids ) {
-            if ( !is_array( $attachment_ids ) ) {
-                $attachment_ids = explode( ',', $attachment_ids);
-            }
-			$current_foogallery->attachment_ids = $attachment_ids;
-		}
+		$args                         = $this->complete_thumbnail_dimension_args( $args, $current_foogallery );
+		$current_foogallery_arguments = $args;
 
 		//allow for any other gallery argument overrides
         $current_foogallery = apply_filters( 'foogallery_render_template_argument_overrides', $current_foogallery, $args );
@@ -296,6 +301,7 @@ class FooGallery_Template_Loader {
         $loader        = new Foo_Plugin_File_Locator_v1( $instance_name, FOOGALLERY_FILE, 'templates', FOOGALLERY_SLUG );
 
         //allow extensions to very easily add pickup locations for their files
+        // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- create_locator_instance() builds instance_name from FOOGALLERY_SLUG before appending the hook suffix.
         $this->add_extension_pickup_locations( $loader, apply_filters( $instance_name . '_files', array() ) );
 
         return $loader;
@@ -341,6 +347,98 @@ class FooGallery_Template_Loader {
 	}
 
 	/**
+	 * Supply missing dimensions from saved settings and layout defaults for template callbacks.
+	 *
+	 * @param array      $args    Filtered render arguments.
+	 * @param FooGallery $gallery Gallery being rendered.
+	 * @return array
+	 */
+	private function complete_thumbnail_dimension_args( $args, $gallery ) {
+		if ( 'masonry' === $gallery->gallery_template ) {
+			$width = $args['thumbnail_size']['width'] ?? $args['thumbnail_dimensions']['width'] ?? null;
+			if ( null !== $width && ! array_key_exists( 'thumbnail_width', $args ) ) {
+				$args['thumbnail_width'] = $width;
+			}
+			unset( $args['thumbnail_size'], $args['thumbnail_dimensions'] );
+			return $args;
+		}
+
+		$defaults = null;
+		$keys     = array(
+			'thumbnail_dimensions' => 'thumbnail_size',
+			'thumbnail_size'       => 'thumbnail_dimensions',
+		);
+		foreach ( $keys as $key => $alias ) {
+			if ( ! isset( $args[ $key ] ) ) {
+				continue;
+			}
+
+			$dimensions = $args[ $key ];
+			if ( ! isset( $dimensions['width'], $dimensions['height'], $dimensions['crop'] ) ) {
+				$template_key = $gallery->gallery_template . '_' . $key;
+				$alias_key    = $gallery->gallery_template . '_' . $alias;
+				$defaults     = $defaults ?? foogallery_build_default_settings_for_gallery_template( $gallery->gallery_template );
+
+				$dimensions += $gallery->get_meta( $template_key, array() ) + $gallery->get_meta( $alias_key, array() );
+				$dimensions += foogallery_sanitize_thumbnail_dimensions( $defaults[ $template_key ] ?? null );
+				$dimensions += foogallery_sanitize_thumbnail_dimensions( $defaults[ $alias_key ] ?? null );
+			}
+
+			$dimensions += array(
+				'width'  => 0,
+				'height' => 0,
+				'crop'   => '0',
+			);
+
+			$dimensions['crop'] = $dimensions['crop'] ? '1' : '0';
+			$args[ $key ]       = $dimensions;
+		}
+
+		return $args;
+	}
+
+	/**
+	 * Resolve the effective WordPress visibility of IDs supplied for this render.
+	 *
+	 * @param mixed $attachment_ids Attachment IDs from a render override.
+	 * @return int[]
+	 */
+	private function get_viewable_attachment_ids( $attachment_ids ) {
+		$attachment_ids = foogallery_normalize_attachment_ids( $attachment_ids );
+		if ( ! $attachment_ids ) {
+			return array();
+		}
+
+		$attachments = get_posts(
+			array(
+				'post_type'              => 'attachment',
+				'post_status'            => array_values( get_post_stati() ),
+				'post__in'               => $attachment_ids,
+				'posts_per_page'         => count( $attachment_ids ),
+				'orderby'                => 'none',
+				'update_post_meta_cache' => false,
+				'update_post_term_cache' => false,
+			)
+		);
+
+		$viewable_ids = array();
+		foreach ( $attachments as $attachment ) {
+			if ( ! $attachment instanceof WP_Post || 'attachment' !== $attachment->post_type ) {
+				continue;
+			}
+
+			if (
+				is_post_status_viewable( get_post_status( $attachment ) ) ||
+				( $this->authorized_preview_gallery && current_user_can( 'read_post', $attachment->ID ) )
+			) {
+				$viewable_ids[] = (int) $attachment->ID;
+			}
+		}
+
+		return array_values( array_intersect( $attachment_ids, $viewable_ids ) );
+	}
+
+	/**
 	 * load the gallery based on either the id or slug, passed in via arguments
 	 *
 	 * @param $args array       Arguments passed in from the shortcode
@@ -377,12 +475,12 @@ class FooGallery_Template_Loader {
 		//we can only build up a dynamic gallery if attachment_ids are passed in
 		$attachment_ids = $this->get_arg( $args, 'attachment_ids', false );
 
-		if ( $attachment_ids ) {
+		if ( is_array( $attachment_ids ) || $attachment_ids ) {
 			$template = $this->get_arg( $args, 'template', foogallery_default_gallery_template() );
 
-			if ( !is_array( $attachment_ids ) ) {
-                $attachment_ids = explode( ',', $attachment_ids);
-            }
+			if ( ! is_array( $attachment_ids ) ) {
+				$attachment_ids = foogallery_normalize_attachment_ids( $attachment_ids );
+			}
 			return FooGallery::dynamic( $template, $attachment_ids );
 		}
 

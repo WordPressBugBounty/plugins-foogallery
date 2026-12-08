@@ -492,6 +492,7 @@ if ( ! class_exists( 'FooGallery_Thumb_Generator' ) ) {
             }
 
 			// Up the php memory limit
+			// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- admin_memory_limit is an existing WordPress core hook; keep its core name for compatibility.
 			@ini_set( 'memory_limit', apply_filters( 'admin_memory_limit', '256M' ) );
 
 			// Create the image

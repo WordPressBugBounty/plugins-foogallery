@@ -101,12 +101,12 @@ if ( ! class_exists( 'FooGallery_Datasource_MediaLibrary' ) ) {
 					data-uploader-title="<?php esc_attr_e( 'Add Media To Gallery', 'foogallery' ); ?>"
 					data-uploader-button-text="<?php esc_attr_e( 'Add Media', 'foogallery' ); ?>"
 					data-post-id="<?php echo esc_attr( $foogallery->ID ); ?>">
-				<span class="dashicons dashicons-admin-media"></span>
+				<?php echo foogallery_admin_icon( 'dashicons-admin-media' ); ?>
 				<span class="foogallery-add-button-label"><?php esc_attr_e( 'Add From Media Library', 'foogallery' ); ?></span>
 			</button>
 			<button type="button" class="button button-secondary button-hero foogallery-upload-direct"
 				data-post-id="<?php echo esc_attr( $foogallery->ID ); ?>">
-				<span class="dashicons dashicons-cloud-upload"></span>
+				<?php echo foogallery_admin_icon( 'dashicons-cloud-upload' ); ?>
 				<span class="foogallery-add-button-label"><?php esc_attr_e( 'Upload From Computer', 'foogallery' ); ?></span>
 			</button>
 			<?php
@@ -208,7 +208,7 @@ if ( ! class_exists( 'FooGallery_Datasource_MediaLibrary' ) ) {
                    data-uploader-button-text="<?php esc_attr_e( 'Add Media', 'foogallery' ); ?>"
                    data-post-id="<?php echo esc_attr( $foogallery_id ); ?>" class="upload_image_button"
                    title="<?php esc_attr_e( 'Add From Media Library', 'foogallery' ); ?>">
-                    <div class="dashicons dashicons-plus"></div>
+                    <?php echo foogallery_admin_icon( 'dashicons-plus', 'div' ); ?>
                 </a>
             </li>
             <?php
@@ -231,7 +231,7 @@ if ( ! class_exists( 'FooGallery_Datasource_MediaLibrary' ) ) {
 			$data_attribute = empty($attachment_id) ? '' : "data-attachment-id=\"{$attachment_id}\"";
 			$img_tag        = empty($attachment) ? '<img width="150" height="150" alt="" />' : "<img width=\"150\" height=\"150\" data-src=\"{$attachment[0]}\" alt=\"\" />";
 			?>
-			<li aria-label="<?php esc_attr_e( $attachment_title ); ?>" class="attachment details" <?php echo $data_attribute; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Attribute safely built above ?>>
+			<li aria-label="<?php echo esc_attr( $attachment_title ); ?>" class="attachment details" <?php echo $data_attribute; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Attribute safely built above ?>>
 				<div class="attachment-preview type-image <?php echo esc_attr( $extra_class ); ?>">
 					<div class="thumbnail">
 						<div class="centered">
@@ -239,10 +239,10 @@ if ( ! class_exists( 'FooGallery_Datasource_MediaLibrary' ) ) {
 						</div>
 					</div>
 					<a class="info" href="#" title="<?php esc_attr_e( 'Edit Info', 'foogallery' ); ?>" aria-label="<?php esc_attr_e( 'Edit Info', 'foogallery' ); ?>">
-						<span class="dashicons dashicons-info-outline" aria-hidden="true"></span>
+						<?php echo foogallery_admin_icon( 'dashicons-info-outline' ); ?>
 					</a>
 					<a class="remove" href="#" title="<?php esc_attr_e( 'Remove from gallery', 'foogallery' ); ?>" aria-label="<?php esc_attr_e( 'Remove from gallery', 'foogallery' ); ?>">
-						<span class="dashicons dashicons-no-alt" aria-hidden="true"></span>
+						<?php echo foogallery_admin_icon( 'dashicons-no-alt' ); ?>
 					</a>
 				</div>
 			</li>

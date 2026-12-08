@@ -123,7 +123,7 @@ class FooGallery_Admin_Usage_Settings {
 		if ( is_callable( array( 'FooGallery_Admin_Trial_Experience', 'status_notice_visible' ) ) && FooGallery_Admin_Trial_Experience::status_notice_visible() ) {
 			return;
 		}
-		$status = FooGallery_Usage::instance()->status();
+		$status = FooGallery_Usage::instance()->decision_status();
 		if ( ! empty( $status['dismissed'] ) || empty( $status['available'] ) ) {
 			return;
 		}

@@ -124,6 +124,7 @@ if ( ! class_exists( 'FooGallery_Admin_Gallery_MetaBox_Settings' ) ) {
 		 */
 		public function ajax_layout_settings() {
 			list( $gallery, $previous_post, $previous_gallery, $had_gallery ) = $this->ajax_layout_settings_context();
+			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- ajax_layout_settings_context() has already verified the gallery-specific nonce, gallery post type and edit_post capability.
 			$slug = isset( $_POST['template'] ) && is_string( $_POST['template'] ) ? sanitize_key( wp_unslash( $_POST['template'] ) ) : '';
 			try {
 				$settings = new FooGallery_Admin_Gallery_MetaBox_Settings_Helper( $gallery );
@@ -151,6 +152,7 @@ if ( ! class_exists( 'FooGallery_Admin_Gallery_MetaBox_Settings' ) ) {
 		 */
 		public function ajax_layout_settings_batch() {
 			list( $gallery, $previous_post, $previous_gallery, $had_gallery ) = $this->ajax_layout_settings_context();
+			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- ajax_layout_settings_context() has already verified the gallery-specific nonce, gallery post type and edit_post capability.
 			$exclude = isset( $_POST['exclude'] ) && is_string( $_POST['exclude'] ) ? sanitize_key( wp_unslash( $_POST['exclude'] ) ) : '';
 			try {
 				$settings = new FooGallery_Admin_Gallery_MetaBox_Settings_Helper( $gallery );

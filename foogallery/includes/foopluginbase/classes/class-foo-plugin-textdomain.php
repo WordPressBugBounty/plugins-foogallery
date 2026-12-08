@@ -35,9 +35,11 @@ if ( !class_exists( 'Foo_Plugin_TextDomain_v1_0' ) ) {
 
 			// Set filter for plugin's languages directory
 			$lang_dir = dirname( plugin_basename( $plugin_file ) ) . $language_directory;
+			// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- FooGallery_Plugin initializes the framework with FOOGALLERY_SLUG; this hook is prefixed with that plugin slug at runtime.
 			$lang_dir = apply_filters( $plugin_slug . '_languages_directory', $lang_dir );
 
 			// Traditional WordPress plugin locale filter
+			// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- plugin_locale is an existing WordPress core hook; keep its core name for compatibility.
 			$locale  = apply_filters( 'plugin_locale', get_locale(), $plugin_slug );
 			$mo_file = sprintf( '%1$s-%2$s.mo', $plugin_slug, $locale );
 

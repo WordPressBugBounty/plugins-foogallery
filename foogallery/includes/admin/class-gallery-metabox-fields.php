@@ -93,7 +93,7 @@ if ( ! class_exists( 'FooGallery_Admin_Gallery_MetaBox_Fields' ) ) {
 								$label_class = ' class="' . $label['class'] . '"';
 							}
 							if ( array_key_exists( 'icon', $label ) ) {
-								$label_icon = '<i class="dashicons ' . $label['icon'] . '"></i>';
+								$label_icon = foogallery_admin_icon( $label['icon'], 'i' );
 							}
 							if ( array_key_exists( 'tooltip', $label ) ) {
 								$label_tooltip = '<span data-balloon-length="large" data-balloon-pos="right" data-balloon="' . $label['tooltip'] . '">';

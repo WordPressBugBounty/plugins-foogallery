@@ -48,8 +48,8 @@ if ( ! class_exists( 'FooGallery_Thumbnail_Dimensions' ) ) {
 
         function empty_dimensions( $thumbnail_dimensions ) {
             if ( isset( $thumbnail_dimensions ) && is_array( $thumbnail_dimensions ) ) {
-                $thumb_width = (int)$thumbnail_dimensions['width'];
-                $thumb_height = (int)$thumbnail_dimensions['height'];
+				$thumb_width  = (int) ( $thumbnail_dimensions['width'] ?? 0 );
+				$thumb_height = (int) ( $thumbnail_dimensions['height'] ?? 0 );
 
                 return $thumb_width === 0 && $thumb_height === 0;
             }
@@ -82,9 +82,9 @@ if ( ! class_exists( 'FooGallery_Thumbnail_Dimensions' ) ) {
                     if ( isset( $thumbnail_dimensions ) && is_array( $thumbnail_dimensions ) ) {
 
                         //$thumbnail_dimensions
-                        $thumb_width = (int)$thumbnail_dimensions['width'];
-                        $thumb_height = (int)$thumbnail_dimensions['height'];
-                        $thumb_crop = (bool)$thumbnail_dimensions['crop'];
+						$thumb_width  = (int) ( $thumbnail_dimensions['width'] ?? 0 );
+						$thumb_height = (int) ( $thumbnail_dimensions['height'] ?? 0 );
+						$thumb_crop   = (bool) ( $thumbnail_dimensions['crop'] ?? false );
 
                         //allow width and height arguments to be overridden
                         $override_width = foogallery_gallery_template_setting( 'override_width', false );

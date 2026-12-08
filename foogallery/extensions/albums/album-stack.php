@@ -12,14 +12,21 @@ global $current_foogallery_album_arguments;
 global $current_foogallery;
 
 
+// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by WordPress load_template() via FooGallery_Album_Template_Loader; this variable is local to the rendering function, not a new global.
 $args = foogallery_album_template_setting( 'thumbnail_dimensions', array() );
+// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by WordPress load_template() via FooGallery_Album_Template_Loader; this variable is local to the rendering function, not a new global.
 $args['crop'] = true;
+// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by WordPress load_template() via FooGallery_Album_Template_Loader; this variable is local to the rendering function, not a new global.
 $lightbox = foogallery_album_template_setting( 'lightbox', 'unknown' );
 if ( $lightbox === 'foogallery' ) {
+    // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by WordPress load_template() via FooGallery_Album_Template_Loader; this variable is local to the rendering function, not a new global.
     $lightbox = 'unknown';
 }
+// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by WordPress load_template() via FooGallery_Album_Template_Loader; this variable is local to the rendering function, not a new global.
 $random_angle = foogallery_album_template_setting( 'random_angle', 'false' );
+// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by WordPress load_template() via FooGallery_Album_Template_Loader; this variable is local to the rendering function, not a new global.
 $gutter = foogallery_album_template_setting( 'gutter', '40' );
+// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by WordPress load_template() via FooGallery_Album_Template_Loader; this variable is local to the rendering function, not a new global.
 $pile_angles = foogallery_album_template_setting( 'pile_angles', '2' );
 $foogallery_album_caption_alignment = sanitize_key( foogallery_album_template_setting( 'caption_alignment', 'center' ) );
 if ( ! in_array( $foogallery_album_caption_alignment, array( 'left', 'center', 'right' ), true ) ) {
@@ -27,6 +34,7 @@ if ( ! in_array( $foogallery_album_caption_alignment, array( 'left', 'center', '
 }
 $foogallery_album_show_gallery_description_in_caption = 'on' === foogallery_album_template_setting( 'show_gallery_description_in_caption', '' );
 
+// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by WordPress load_template() via FooGallery_Album_Template_Loader; this variable is local to the rendering function, not a new global.
 $data_options = array(
 	'itemWidth' => intval( $args['width'] ),
 	'itemHeight' => intval( $args['height'] ),
@@ -35,6 +43,7 @@ $data_options = array(
     'randomAngle' => 'true' === $random_angle
 );
 
+// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by WordPress load_template() via FooGallery_Album_Template_Loader; this variable is local to the rendering function, not a new global.
 $data_options = foogallery_json_encode( $data_options );
 
 if ( !function_exists( 'foogallery_album_all_in_one_stack_render_gallery_attachment2' ) ) {
@@ -75,14 +84,17 @@ if ( !function_exists( 'foogallery_album_all_in_one_stack_render_gallery_attachm
     </div>
     <div class="fg-piles">
 	    <?php
+	    // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by WordPress load_template() via FooGallery_Album_Template_Loader; this variable is local to the rendering function, not a new global.
 	    foreach ( $current_foogallery_album->galleries() as $gallery ) {
 		    $foogallery_album_gallery_description = $foogallery_album_show_gallery_description_in_caption ? foogallery_album_gallery_description_html( $gallery ) : '';
 		    ?><ul class="fg-pile <?php echo esc_attr( $lightbox ); ?>" data-title="<?php echo esc_attr( $gallery->name ); ?>" data-caption-alignment="<?php echo esc_attr( $foogallery_album_caption_alignment ); ?>"<?php echo ! empty( $foogallery_album_gallery_description ) ? ' data-description="' . esc_attr( $foogallery_album_gallery_description ) . '"' : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Attribute value escaped above. ?>><?php
 		    $current_foogallery = $gallery;
+		    // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by WordPress load_template() via FooGallery_Album_Template_Loader; this variable is local to the rendering function, not a new global.
 		    $featured_attachment = $gallery->featured_attachment();
 		    //render the featured attachment first
 		    foogallery_album_all_in_one_stack_render_gallery_attachment2( $gallery, $featured_attachment, $args, $lightbox );
 
+		    // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by WordPress load_template() via FooGallery_Album_Template_Loader; this variable is local to the rendering function, not a new global.
 		    foreach ( $gallery->attachments() as $attachment ) {
 			    if ( $featured_attachment->ID !== $attachment->ID ) {
 				    //render all but the featured attachment

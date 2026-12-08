@@ -15,6 +15,7 @@ $foogallery_pro_features = foogallery_pro_features();
 ?>
 
 <div id="pro_section" class="foogallery-admin-help-section" style="display: none">
+	<?php if ( $show_promotions ) { ?>
 	<section class="fgah-feature">
 		<header>
 			<h3><?php esc_html_e( 'FooGallery PRO Plans', 'foogallery' );?></h3>
@@ -28,6 +29,7 @@ $foogallery_pro_features = foogallery_pro_features();
 			<a class="foogallery-admin-help-button-cta" href="<?php echo esc_url ( $plans_url ); ?>"><?php esc_html_e( 'Compare FooGallery PRO Plans', 'foogallery' ); ?></a>
 		</footer>
 	</section>
+	<?php } ?>
     <section class="fgah-feature">
         <?php if ( $show_trial_message ) { ?>
             <header>
@@ -38,6 +40,7 @@ $foogallery_pro_features = foogallery_pro_features();
                 <a class="foogallery-admin-help-button-cta" href="<?php echo esc_url( FooGallery_Admin_Setup::start_trial_url() ); ?>"><?php echo esc_html( $fs_instance->is_registered() ? __( 'Start Your 7-day Free Trial', 'foogallery' ) : __( 'Connect to Check Trial Availability', 'foogallery' ) ); ?></a>
             </footer>
         <?php } else if ( $show_thanks_for_pro ) { 
+            // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by view-help.php inside FooGallery_Admin_Menu::foogallery_help(); this variable is local to the rendering function, not a new global.
             $current_plan_name = isset( $foogallery_plans[ $foogallery_current_plan ] ) ? $foogallery_plans[ $foogallery_current_plan ] : '';
             ?>
             <header>
@@ -57,7 +60,9 @@ $foogallery_pro_features = foogallery_pro_features();
     </section>
 
 	<?php
+    // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by view-help.php inside FooGallery_Admin_Menu::foogallery_help(); this variable is local to the rendering function, not a new global.
     $i = -1;
+    // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by view-help.php inside FooGallery_Admin_Menu::foogallery_help(); this variable is local to the rendering function, not a new global.
     foreach ( $foogallery_pro_features as $feature ) {
         if ( isset( $feature['hide_from_help'] ) && $feature['hide_from_help'] === true ) {
             continue;
@@ -77,13 +82,17 @@ $foogallery_pro_features = foogallery_pro_features();
 	                <div class="fgah-feature-sub-title">
 		                <h4><?php esc_html_e( 'Available in:', 'foogallery' ); ?></h4>
 		                <?php
+		                // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by view-help.php inside FooGallery_Admin_Menu::foogallery_help(); this variable is local to the rendering function, not a new global.
 		                $available_plans = array();
+		                // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by view-help.php inside FooGallery_Admin_Menu::foogallery_help(); this variable is local to the rendering function, not a new global.
 		                $feature_plans = isset( $feature['plans'] ) && is_array( $feature['plans'] ) ? $feature['plans'] : array();
+		                // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by view-help.php inside FooGallery_Admin_Menu::foogallery_help(); this variable is local to the rendering function, not a new global.
 		                foreach ( $feature_plans as $plan ) {
 			                if ( ! isset( $foogallery_plans[ $plan ] ) ) {
 				                continue;
 			                }
 
+			                // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by view-help.php inside FooGallery_Admin_Menu::foogallery_help(); this variable is local to the rendering function, not a new global.
 			                $available_plans[] = '<span class="fgah-plan-' . esc_attr( $plan ) . '">' . esc_html( $foogallery_plans[ $plan ] ) . '</span>';
 		                }
 		                echo wp_kses_post( implode( ' ', $available_plans ) );

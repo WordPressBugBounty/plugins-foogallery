@@ -71,10 +71,19 @@ class FooGallery_Gallery_Usage {
 
 	/** Queue or resume repair without scanning the site during an admin request. */
 	public static function maybe_schedule_rebuild() {
-		if ( self::VERSION === (int) get_option( self::VERSION_OPTION ) || ! current_user_can( 'manage_options' ) || FooGallery_Jobs::pending( self::REBUILD_HOOK, self::GROUP ) ) {
+		if ( wp_doing_ajax() || is_network_admin() || ! current_user_can( 'manage_options' ) ) {
 			return;
 		}
-		self::schedule_batch();
+		if ( self::VERSION === (int) get_option( self::VERSION_OPTION ) ) {
+			// Move old completion markers into WordPress's ordinary options cache once.
+			if ( ! isset( wp_load_alloptions()[ self::VERSION_OPTION ] ) ) {
+				wp_set_option_autoload( self::VERSION_OPTION, true );
+			}
+			return;
+		}
+		if ( ! FooGallery_Jobs::pending( self::REBUILD_HOOK, self::GROUP ) ) {
+			self::schedule_batch();
+		}
 	}
 
 	/** Queue the next cursor as an argument so a running batch can continue. */
@@ -109,10 +118,10 @@ class FooGallery_Gallery_Usage {
 			self::sync_post( (int) $post_id );
 		}
 		if ( count( $ids ) < self::BATCH_SIZE ) {
-			update_option( self::VERSION_OPTION, self::VERSION, false );
-			delete_option( self::CURSOR_OPTION );
-		} else {
-			update_option( self::CURSOR_OPTION, (int) end( $ids ), false );
+			if ( update_option( self::VERSION_OPTION, self::VERSION, true ) ) {
+				delete_option( self::CURSOR_OPTION );
+			}
+		} elseif ( update_option( self::CURSOR_OPTION, (int) end( $ids ), false ) ) {
 			self::schedule_batch();
 		}
 	}

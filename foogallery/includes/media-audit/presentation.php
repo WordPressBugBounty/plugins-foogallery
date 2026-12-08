@@ -156,7 +156,7 @@ function foogallery_media_audit_render_report( $report ) {
 					),
 					foogallery_media_audit_page_url()
 				) . '#foogallery-audit-affected'
-			) . '">' . esc_html__( 'View affected images', 'foogallery' ) . ' <span class="dashicons dashicons-arrow-right-alt" aria-hidden="true"></span></a>';
+			) . '">' . esc_html__( 'View affected images', 'foogallery' ) . ' ' . foogallery_admin_icon( 'dashicons-arrow-right-alt' ) . '</a>';
 			echo '</p></div></section>';
 		}
 	}

@@ -114,7 +114,7 @@ if ( !class_exists( 'Foo_Plugin_Base_v2_4' ) ) {
 
 			// Check that the runtime meets FooGallery's minimum supported PHP version.
 			foo_check_php_version( $this->plugin_title, '7.2.0' );
-			foo_check_wp_version( $this->plugin_title, '6.8' );
+			foo_check_wp_version( $this->plugin_title, '6.9' );
 
 			// Load plugin text domain
 			add_action( 'init', array( $this, 'load_plugin_textdomain' ) );
@@ -148,6 +148,7 @@ if ( !class_exists( 'Foo_Plugin_Base_v2_4' ) ) {
 				add_action( 'admin_print_scripts', array( $this, 'admin_print_scripts' ) );
 			}
 
+			// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- FooGallery_Plugin initializes the framework with FOOGALLERY_SLUG; this hook is prefixed with that plugin slug at runtime.
 			do_action( $this->plugin_slug . ( is_admin() ? '_admin' : '' ) . '_init' );
 		}
 
@@ -166,6 +167,7 @@ if ( !class_exists( 'Foo_Plugin_Base_v2_4' ) ) {
 				$tag = $this->plugin_slug . '-' . $tag;
 			}
 
+			// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- This wrapper prepends plugin_slug to tag above; FooGallery initializes plugin_slug with FOOGALLERY_SLUG.
 			return apply_filters( $tag, $value );
 		}
 
@@ -236,7 +238,6 @@ if ( !class_exists( 'Foo_Plugin_Base_v2_4' ) ) {
 				if ( $this->_settings->has_setting_of_type( 'image' ) ) {
 					//wp_enqueue_script( 'media-upload' );
 					//wp_enqueue_script( 'thickbox' );
-					//$this->register_and_enqueue_js( 'admin-uploader.js', array('jquery', 'media-upload', 'thickbox') );
 				}
 			}
 
@@ -249,6 +250,7 @@ if ( !class_exists( 'Foo_Plugin_Base_v2_4' ) ) {
 			//finally try add any scripts for the current screen id /css/admin-screen-id.css
 			$this->register_and_enqueue_js( 'admin-' . foo_current_screen_id() . '.js' );
 
+			// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- FooGallery_Plugin initializes the framework with FOOGALLERY_SLUG; this hook is prefixed with that plugin slug at runtime.
 			do_action( $this->plugin_slug . '_admin_print_scripts' );
 		}
 
@@ -275,19 +277,22 @@ if ( !class_exists( 'Foo_Plugin_Base_v2_4' ) ) {
 			//finally try add any styles for the current screen id /css/admin-screen-id.css
 			$this->register_and_enqueue_css( 'admin-' . foo_current_screen_id() . '.css' );
 
+			// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- FooGallery_Plugin initializes the framework with FOOGALLERY_SLUG; this hook is prefixed with that plugin slug at runtime.
 			do_action( $this->plugin_slug . '_admin_print_styles' );
 		}
 
 		function admin_plugin_listing_actions( $links ) {
 			if ( $this->has_admin_settings_page() ) {
 				// Add the 'Settings' link to the plugin page
-				$links[] = '<a href="options-general.php?page=' . $this->plugin_slug . '"><b>' . __( 'Settings', $this->plugin_slug ) . '</b></a>';
+				$links[] = '<a href="options-general.php?page=' . $this->plugin_slug . '"><b>' . __( 'Settings', $this->plugin_slug ) . '</b></a>'; // phpcs:ignore WordPress.WP.I18n.NonSingularStringLiteralDomain -- Shared FooPluginBase uses the owning plugin's text domain.
 			}
 
+			// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- FooGallery_Plugin initializes the framework with FOOGALLERY_SLUG; this hook is prefixed with that plugin slug at runtime.
 			return apply_filters( $this->plugin_slug . '_admin_plugin_action_links', $links );
 		}
 
 		function has_admin_settings_page() {
+			// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- FooGallery_Plugin initializes the framework with FOOGALLERY_SLUG; this hook is prefixed with that plugin slug at runtime.
 			return apply_filters( $this->plugin_slug . '_admin_has_settings_page', true );
 		}
 
@@ -295,7 +300,7 @@ if ( !class_exists( 'Foo_Plugin_Base_v2_4' ) ) {
 		function admin_settings_page_menu() {
 			if ( $this->has_admin_settings_page() ) {
 
-				$page_title = $this->apply_filters( $this->plugin_slug . '_admin_settings_page_title', $this->plugin_title . __( ' Settings', $this->plugin_slug ) );
+				$page_title = $this->apply_filters( $this->plugin_slug . '_admin_settings_page_title', $this->plugin_title . __( ' Settings', $this->plugin_slug ) ); // phpcs:ignore WordPress.WP.I18n.NonSingularStringLiteralDomain -- Shared FooPluginBase uses the owning plugin's text domain.
 				$menu_title = $this->apply_filters( $this->plugin_slug . '_admin_settings_menu_title', $this->plugin_title );
 
 				add_options_page( $page_title, $menu_title, 'manage_options', $this->plugin_slug, array(
@@ -307,6 +312,7 @@ if ( !class_exists( 'Foo_Plugin_Base_v2_4' ) ) {
 
 		// render the setting page
 		function admin_settings_render_page() {
+		    // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- FooGallery_Plugin initializes the framework with FOOGALLERY_SLUG; this hook is prefixed with that plugin slug at runtime.
 		    $settings = apply_filters( $this->plugin_slug . '_admin_settings', array() );
 
 			$this->_settings->add_settings( $settings );
@@ -320,14 +326,17 @@ if ( !class_exists( 'Foo_Plugin_Base_v2_4' ) ) {
 				include_once( $current_directory . 'views/settings.php' );
 			}
 
+			// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- FooGallery_Plugin initializes the framework with FOOGALLERY_SLUG; this hook is prefixed with that plugin slug at runtime.
 			do_action( $this->plugin_slug . '_admin_settings_render_page', $this->_settings );
 		}
 
 		function inline_styles() {
+			// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- FooGallery_Plugin initializes the framework with FOOGALLERY_SLUG; this hook is prefixed with that plugin slug at runtime.
 			do_action( $this->plugin_slug . ( is_admin() ? '_admin' : '' ) . '_inline_styles', $this );
 		}
 
 		function inline_scripts() {
+			// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- FooGallery_Plugin initializes the framework with FOOGALLERY_SLUG; this hook is prefixed with that plugin slug at runtime.
 			do_action( $this->plugin_slug . ( is_admin() ? '_admin' : '' ) . '_inline_scripts', $this );
 		}
 	}

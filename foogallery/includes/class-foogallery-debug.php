@@ -136,7 +136,7 @@ if ( ! class_exists( 'FooGallery_Debug' ) ) {
 		public function render_upgrade_debug_metabox( $post ) {
 			?>
 			<div class="foogallery-help">
-				<i class="dashicons dashicons-editor-help"></i>
+				<?php echo foogallery_admin_icon( 'dashicons-editor-help', 'i' ); ?>
 				<h4><?php esc_html_e( 'Why am I seeing this?', 'foogallery' ); ?></h4>
 				<p><?php esc_html_e( 'This is a debugging tool that will output some information about the gallery being edited. This information is sometimes requested for support queries or used for developement purposes only. To hide this, disable debugging under Settings -> Advanced.', 'foogallery' ); ?></p>
 			</div>
@@ -170,7 +170,7 @@ if ( ! class_exists( 'FooGallery_Debug' ) ) {
 				<?php echo esc_html( $gallery->attachment_id_csv() ); ?>
 				<h3>Settings</h3>
 				<div style="width:100%; height: 300px; overflow: scroll">
-					<?php var_dump( $settings ); ?>
+					<pre><?php echo esc_html( wp_json_encode( $settings, JSON_PRETTY_PRINT ) ); ?></pre>
 				</div>
 				<?php
 			}

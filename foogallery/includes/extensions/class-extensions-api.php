@@ -406,11 +406,11 @@ if ( ! class_exists( 'FooGallery_Extensions_API' ) ) {
 					if ( !empty($minimum_version) ) {
 						$actual_version = $plugin['plugin']['Version'];
 						if ( version_compare( $actual_version, $minimum_version ) < 0 ) {
-							/* translators: %s: Value inserted at runtime. */
-							$this->add_to_error_extensions( $slug, sprintf( __( 'Requires %s version %s','foogallery' ), $extension['title'], $minimum_version ) );
+							/* translators: 1: Feature title, 2: Minimum required version. */
+							$this->add_to_error_extensions( $slug, sprintf( __( 'Requires %1$s version %2$s','foogallery' ), $extension['title'], $minimum_version ) );
 							return array(
-								/* translators: %s: Value inserted at runtime. */
-								'message' => sprintf( __( 'The feature %s could not be activated, because you are using an outdated version! Please update %s to at least version %s.', 'foogallery' ), $extension['title'], $extension['title'], $minimum_version ),
+								/* translators: 1: Feature title, 2: Feature title, 3: Minimum required version. */
+								'message' => sprintf( __( 'The feature %1$s could not be activated, because you are using an outdated version! Please update %2$s to at least version %3$s.', 'foogallery' ), $extension['title'], $extension['title'], $minimum_version ),
 								'type' => 'error',
 							);
 						}
@@ -541,8 +541,8 @@ if ( ! class_exists( 'FooGallery_Extensions_API' ) ) {
 
 					if ( is_wp_error( $plugins_api ) ) {
 						return array(
-							/* translators: %s: Value inserted at runtime. */
-							'message' => sprintf( __( 'Unable to connect to the WordPress.org plugin API to download %s. Full error log: %s', 'foogallery' ), $slug,  '<br />' . var_export( $plugins_api, true ) ),
+							/* translators: 1: Feature slug, 2: API error details. */
+							'message' => sprintf( __( 'Unable to connect to the WordPress.org plugin API to download %1$s. Full error log: %2$s', 'foogallery' ), $slug,  '<br />' . var_export( $plugins_api, true ) ),
 							'type' => 'error',
 						);
 					}
@@ -578,16 +578,16 @@ if ( ! class_exists( 'FooGallery_Extensions_API' ) ) {
 
 					//we had an error along the way
 					return apply_filters( 'foogallery_extensions_download_failure-' . $slug, array(
-						/* translators: %s: Value inserted at runtime. */
-						'message' => sprintf( __( 'The feature %s could NOT be downloaded! Error : %s', 'foogallery' ), "<strong>{$extension['title']}</strong>", $error_message ),
+						/* translators: 1: Feature title, 2: Download error message. */
+						'message' => sprintf( __( 'The feature %1$s could NOT be downloaded! Error : %2$s', 'foogallery' ), "<strong>{$extension['title']}</strong>", $error_message ),
 						'type' => 'error'
 					) );
 				}
 
 				//return our result
 				return apply_filters( 'foogallery_extensions_download_success-' . $slug, array(
-					/* translators: %s: Value inserted at runtime. */
-					'message' => sprintf( __( 'The feature %s was successfully downloaded and can now be activated. %s', 'foogallery' ),
+					/* translators: 1: Feature title, 2: Activation link. */
+					'message' => sprintf( __( 'The feature %1$s was successfully downloaded and can now be activated. %2$s', 'foogallery' ),
 						"<strong>{$extension['title']}</strong>",
 						'<a href="' . esc_url( add_query_arg( array(
 								'action' => 'activate',

@@ -98,19 +98,19 @@ class FooGallery_Admin_Setup {
 		exit;
 	}
 
-	/** Require an unambiguous HTTPS URL on the expected exact host.
+	/** Require an unambiguous HTTPS URL, optionally on an expected exact host.
 	 *
 	 * @param mixed  $url  SDK package or HTTP Location URL.
-	 * @param string $host Allowed hostname.
+	 * @param string $host Optional allowed hostname.
 	 * @return bool
 	 */
-	private static function safe_installer_url( $url, $host ) {
+	private static function safe_installer_url( $url, $host = '' ) {
 		if ( ! is_string( $url ) || ! preg_match( '~\Ahttps://[a-z0-9.-]+(?:/|\?|\z)~i', $url ) || preg_match( '/[\x00-\x20\\\\]/', $url ) ) {
 			return false;
 		}
 		$parts = wp_parse_url( $url );
 		return is_array( $parts ) && isset( $parts['scheme'], $parts['host'] )
-			&& 'https' === strtolower( $parts['scheme'] ) && strtolower( $parts['host'] ) === $host
+			&& 'https' === strtolower( $parts['scheme'] ) && ( '' === $host || strtolower( $parts['host'] ) === $host )
 			&& ! isset( $parts['user'] ) && ! isset( $parts['pass'] ) && ! isset( $parts['port'] ) && ! isset( $parts['fragment'] )
 			&& false !== wp_http_validate_url( $url );
 	}
@@ -173,7 +173,8 @@ class FooGallery_Admin_Setup {
 			wp_delete_file( $temp );
 			if ( 0 === $hop && in_array( $status, array( 302, 303, 307, 308 ), true ) ) {
 				$location = wp_remote_retrieve_header( $response, 'location' );
-				if ( self::safe_installer_url( $location, 's3-us-west-2.amazonaws.com' ) ) {
+				// Trust the storage destination returned by the validated Freemius API.
+				if ( self::safe_installer_url( $location ) ) {
 					$url = $location;
 					continue;
 				}
@@ -592,7 +593,7 @@ class FooGallery_Admin_Setup {
 		$anonymous         = is_object( $fs ) && method_exists( $fs, 'is_anonymous' ) && $fs->is_anonymous();
 		$registered        = is_object( $fs ) && method_exists( $fs, 'is_registered' ) && $fs->is_registered();
 		$has_license       = is_object( $fs ) && method_exists( $fs, 'has_any_license' ) && $fs->has_any_license();
-		$trial_state       = $premium && ! $entitled && class_exists( 'FooGallery_Trial_State', false ) ? FooGallery_Trial_State::snapshot() : array();
+		$trial_state       = $premium && ! $entitled && class_exists( 'FooGallery_Trial_State', false ) ? FooGallery_Trial_State::snapshot( false ) : array();
 
 		if ( ! $premium ) {
 			$phase = $premium_installed ? 'pro_installed_inactive' : ( $trial ? 'free_trial' : ( $entitled ? 'free_entitled' : 'free' ) );
@@ -607,14 +608,15 @@ class FooGallery_Admin_Setup {
 		}
 
 		$state = array(
-			'phase'             => $phase,
-			'premium'           => (bool) $premium,
-			'premium_installed' => (bool) $premium_installed,
-			'premium_basename'  => $premium_installed ? $premium_basename : '',
-			'trial'             => (bool) $trial,
-			'entitled'          => (bool) $entitled,
-			'registered'        => (bool) $registered,
-			'anonymous'         => (bool) $anonymous,
+			'phase'              => $phase,
+			'premium'            => (bool) $premium,
+			'premium_installed'  => (bool) $premium_installed,
+			'premium_basename'   => $premium_installed ? $premium_basename : '',
+			'trial'              => (bool) $trial,
+			'entitled'           => (bool) $entitled,
+			'has_active_license' => is_object( $fs ) && method_exists( $fs, 'has_active_valid_license' ) && $fs->has_active_valid_license(),
+			'registered'         => (bool) $registered,
+			'anonymous'          => (bool) $anonymous,
 		);
 
 		/**
@@ -624,6 +626,26 @@ class FooGallery_Admin_Setup {
 		 * @param array $state Read-only setup state.
 		 */
 		return apply_filters( 'foogallery_admin_setup_state', $state );
+	}
+
+	/**
+	 * Render the paid license status and offer Help to sites without saved galleries.
+	 *
+	 * @param bool $has_active_license Whether this site's license is current.
+	 */
+	public static function render_paid_confirmation( $has_active_license ) {
+		$gallery_counts = (array) wp_count_posts( FOOGALLERY_CPT_GALLERY );
+		unset( $gallery_counts['auto-draft'], $gallery_counts['trash'] );
+		?>
+		<?php if ( $has_active_license ) : ?>
+			<p><?php esc_html_e( 'Your PRO license is active.', 'foogallery' ); ?></p>
+		<?php else : ?>
+			<p><?php esc_html_e( 'Your PRO license has expired. Your installed PRO features remain available. Renew your license for updates and support.', 'foogallery' ); ?></p>
+		<?php endif; ?>
+		<?php if ( ! array_sum( $gallery_counts ) ) : ?>
+			<p><a class="button" href="<?php echo esc_url( foogallery_admin_help_url() ); ?>"><?php esc_html_e( 'Getting Started', 'foogallery' ); ?></a></p>
+		<?php endif; ?>
+		<?php
 	}
 
 	/**
@@ -640,6 +662,10 @@ class FooGallery_Admin_Setup {
 		$phase = isset( $state['phase'] ) ? $state['phase'] : 'free';
 		if ( in_array( $phase, array( 'ready', 'trial_expired' ), true ) && self::overview_available() && FooGallery_Admin_Trial_Experience::render_for_setup() ) {
 			return;
+		}
+		$paid_license = 'ready' === $phase && empty( $state['trial'] );
+		if ( 'ready' === $phase && ! $paid_license && class_exists( 'FooGallery_Trial_State', false ) ) {
+			$paid_license = ! empty( FooGallery_Trial_State::snapshot( false )['has_paid_entitlement'] );
 		}
 		$fs               = function_exists( 'foogallery_fs' ) ? foogallery_fs() : false;
 		$download_url     = self::premium_download_url();
@@ -673,7 +699,9 @@ class FooGallery_Admin_Setup {
 				<div class="notice notice-info inline"><p><?php esc_html_e( 'A new trial is not available for this site. Review your FooGallery account for existing access or available plans.', 'foogallery' ); ?></p></div>
 			<?php endif; ?>
 			<?php self::render_navigation( 'setup' ); ?>
-			<?php if ( 'ready' === $phase ) : ?>
+			<?php if ( $paid_license ) : ?>
+				<?php self::render_paid_confirmation( ! empty( $state['has_active_license'] ) ); ?>
+			<?php elseif ( 'ready' === $phase ) : ?>
 				<p><?php esc_html_e( 'PRO is active. Trial details are unavailable with the current site settings.', 'foogallery' ); ?></p>
 			<?php elseif ( 'trial_expired' === $phase ) : ?>
 				<div class="notice notice-warning inline"><p><?php esc_html_e( 'Your PRO trial has ended. Your saved settings are preserved.', 'foogallery' ); ?></p></div>

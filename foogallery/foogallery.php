@@ -3,14 +3,14 @@
 /*
 Plugin Name: FooGallery
 Description: FooGallery is the most intuitive and extensible gallery management tool ever created for WordPress
-Version:     3.3.37
+Version:     3.3.48
 Author:      FooPlugins
 Plugin URI:  https://fooplugins.com/foogallery-wordpress-gallery-plugin/
 Author URI:  https://fooplugins.com
 Text Domain: foogallery
 License:     GPL-2.0+
 Domain Path: /languages
-Requires at least: 6.8
+Requires at least: 6.9
 Requires PHP: 7.2
 */
 // If this file is called directly, abort.
@@ -18,14 +18,16 @@ if ( !defined( 'WPINC' ) ) {
     die;
 }
 // Stop before loading dependencies on unsupported runtimes.
-if ( version_compare( PHP_VERSION, '7.2', '<' ) || version_compare( $GLOBALS['wp_version'], '6.8', '<' ) ) {
+if ( version_compare( PHP_VERSION, '7.2', '<' ) || version_compare( $GLOBALS['wp_version'], '6.9', '<' ) ) {
     add_action( 'admin_notices', function () {
-        echo '<div class="notice notice-error"><p>' . esc_html__( 'FooGallery requires WordPress 6.8 and PHP 7.2 or newer.', 'foogallery' ) . '</p></div>';
+        echo '<div class="notice notice-error"><p>' . esc_html__( 'FooGallery requires WordPress 6.9 and PHP 7.2 or newer.', 'foogallery' ) . '</p></div>';
     } );
     return;
 }
 // Register the Freemius transport policy even when another FooGallery edition initialized the SDK first.
 require_once __DIR__ . '/includes/security/class-foogallery-freemius-transport-guard.php';
+// Package redirects need a separate, bounded download path, including for other Freemius products.
+require_once __DIR__ . '/includes/security/class-foogallery-freemius-package-downloader.php';
 if ( function_exists( 'foogallery_fs' ) ) {
     foogallery_fs()->set_basename( false, __FILE__ );
 } else {
@@ -34,7 +36,7 @@ if ( function_exists( 'foogallery_fs' ) ) {
         define( 'FOOGALLERY_PATH', plugin_dir_path( __FILE__ ) );
         define( 'FOOGALLERY_URL', plugin_dir_url( __FILE__ ) );
         define( 'FOOGALLERY_FILE', __FILE__ );
-        define( 'FOOGALLERY_VERSION', '3.3.37' );
+        define( 'FOOGALLERY_VERSION', '3.3.48' );
         define( 'FOOGALLERY_SETTINGS_VERSION', '2' );
         if ( file_exists( FOOGALLERY_PATH . 'vendor-scoped/scoper-autoload.php' ) ) {
             require_once FOOGALLERY_PATH . 'vendor-scoped/scoper-autoload.php';
@@ -93,6 +95,9 @@ if ( function_exists( 'foogallery_fs' ) ) {
         } );
         // Init Freemius.
         foogallery_fs();
+        // Keep add-on activation tied to a real WordPress plugin header and protect the parent menu.
+        require_once FOOGALLERY_PATH . 'includes/admin/class-foogallery-addon-activation-compatibility.php';
+        FooGallery_Addon_Activation_Compatibility::register();
         // Signal that SDK was initiated.
         do_action( 'foogallery_fs_loaded' );
         require_once FOOGALLERY_PATH . 'includes/foopluginbase/bootstrapper.php';
@@ -176,7 +181,6 @@ if ( function_exists( 'foogallery_fs' ) ) {
                 new FooGallery_Attachment_Filename();
                 new FooGallery_Attachment_Custom_Class();
                 new FooGallery_Compatibility();
-                new FooGallery_Extensions_Compatibility();
                 new FooGallery_Crop_Position();
                 new FooGallery_ForceHttps();
                 new FooGallery_Debug();
@@ -522,6 +526,7 @@ if ( function_exists( 'foogallery_fs' ) ) {
                 }
                 // Force a version check on activation to make sure housekeeping is performed
                 foogallery_perform_version_check();
+                do_action( 'foogallery_activated_site' );
             }
 
             /**

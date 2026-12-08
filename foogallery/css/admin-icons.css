@@ -1,0 +1,164 @@
+/* Only FooGallery wrappers; legacy Dashicons rules remain intact. */
+.foogallery-reload-icon {
+	padding-top: 4px;
+}
+
+/* SVGs do not use the font glyph's line-height/top-margin compensation. */
+.foogallery-modal-reload-container .foogallery-modal-reload.button .foogallery-native-icon {
+	vertical-align: middle;
+	margin-top: 0;
+}
+
+.foogallery-native-icon::before {
+	content: none !important;
+}
+
+.foogallery-server-image-list .missing:has(> .foogallery-native-icon)::before {
+	content: none !important;
+}
+
+.foogallery-add-gallery span.foogallery-native-icon::after,
+.foogallery-modal-wrapper .edit-media-header .dashicons:has(> .foogallery-native-modal)::before,
+.foogallery-modal-wrapper .media-modal-icon:has(> .foogallery-native-modal)::before {
+	content: none !important;
+}
+
+.foogallery-modal-wrapper .foogallery-native-modal {
+	vertical-align: middle;
+}
+
+.foogallery-native-icon > svg {
+	display: block;
+	width: 100%;
+	height: 100%;
+	fill: currentcolor;
+}
+
+.foogallery-feature-icon {
+	margin-inline-end: 10px;
+}
+
+.mce-content-body .foogallery-tinymce-toolbar .dashicons:has(> .dashicons)::before {
+	content: none;
+}
+
+/* Beat the legacy button and hover rules without restyling the controls. */
+.mce-content-body div.foogallery-tinymce-view .foogallery-tinymce-toolbar .dashicons > .dashicons,
+.mce-content-body div.foogallery-tinymce-view .foogallery-tinymce-toolbar .dashicons:hover > .dashicons {
+	pointer-events: none;
+	color: inherit;
+	margin: 0;
+	padding: 0;
+	width: 100%;
+	height: 100%;
+	background: transparent;
+	box-shadow: none;
+}
+
+/* Native overlays occupy the original pseudo-element boxes. No SVG means the
+ * original pseudo-element continues to supply both glyph and state feedback. */
+.foogallery-gallery-select.selected:has(> .foogallery-native-selection)::before,
+.foogallery-promo:has(> .foogallery-native-promo)::before,
+.foogallery-help:has(> .foogallery-native-help)::before,
+.foogallery-bulk-management-modal-content li:has(> .foogallery-native-bulk-selected)::before,
+.foogallery-bulk-management-modal-content li:has(> .foogallery-native-bulk-term)::before,
+.foogallery-add-gallery .foogallery-add-icon:has(> .foogallery-native-add)::after {
+	content: none !important;
+}
+
+.foogallery-gallery-select > .foogallery-native-selection {
+	display: none;
+	position: absolute;
+	top: 40%;
+	left: 50%;
+	margin: -30px 0 0 -30px;
+	width: 60px;
+	height: 60px;
+	color: #fff;
+	background: #1e8cbe;
+	border-radius: 50%;
+	z-index: 4;
+}
+
+.foogallery-gallery-select.selected > .foogallery-native-selection {
+	display: inline-block;
+}
+
+.foogallery-add-gallery .foogallery-native-add {
+	position: absolute;
+	top: 40%;
+	left: 50%;
+	margin: -50px 0 0 -50px;
+	width: 100px;
+	height: 100px;
+	padding: 12px;
+	box-sizing: border-box;
+	color: #999;
+	background: #ddd;
+	border-radius: 50%;
+	z-index: 4;
+}
+
+.foogallery-add-gallery:hover .foogallery-native-add {
+	background: #1e8cbe;
+	color: #444;
+}
+
+.foogallery-promo > .foogallery-native-promo,
+.foogallery-help > .foogallery-native-help {
+	position: absolute;
+	left: 5px;
+	width: 30px;
+	height: 30px;
+	color: #31be4d;
+	margin-top: -5px;
+}
+
+.foogallery_promo_prostarter .foogallery-promo > .foogallery-native-promo {
+	color: #3397c1;
+}
+
+.foogallery_promo_commerce .foogallery-promo > .foogallery-native-promo {
+	color: #b0459d;
+}
+
+.foogallery-help > .foogallery-native-help {
+	color: #1e8cbe;
+	top: 50%;
+	margin-top: -15px;
+}
+
+.rtl .foogallery-promo > .foogallery-native-promo,
+.rtl .foogallery-help > .foogallery-native-help {
+	left: auto;
+	right: 5px;
+}
+
+.foogallery-promo.is-dismissed > .foogallery-native-promo {
+	width: 18px;
+	height: 18px;
+	margin-top: 1px;
+	inset-inline-start: 14px;
+}
+
+.foogallery-bulk-management-modal-content .foogallery-native-bulk-selected,
+.foogallery-bulk-management-modal-content .foogallery-native-bulk-term {
+	display: none;
+	position: absolute;
+	top: -10px;
+	right: -10px;
+	width: 24px;
+	height: 24px;
+	color: #fff;
+	z-index: 10;
+}
+
+.foogallery-bulk-management-modal-content li.selected > .foogallery-native-bulk-selected {
+	display: inline-block;
+	background-color: var(--foogallery-color-wp-primary);
+}
+
+.foogallery-bulk-management-modal-content li.term:not(.selected) > .foogallery-native-bulk-term {
+	display: inline-block;
+	background-color: var(--foogallery-color-wp-error);
+}

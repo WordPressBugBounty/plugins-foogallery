@@ -105,7 +105,7 @@ if ( ! class_exists( 'FooGallery_Admin_Menu' ) ) {
 					<?php /* translators: %s: Value inserted at runtime. */ ?>
 					<p><strong><?php printf( esc_html__( '%s settings reset to defaults.', 'foogallery' ), esc_html( foogallery_plugin_name() ) ); ?></strong></p>
 				</div>
-			<?php } else if ( isset($_GET['settings-updated']) ) { ?>
+			<?php /* phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only selects a settings-saved notice for display; this branch does not update settings. */ } else if ( isset($_GET['settings-updated']) ) { ?>
 				<div id="message" class="updated">
 					<?php /* translators: %s: Value inserted at runtime. */ ?>
 					<p><strong><?php printf( esc_html__( '%s settings updated.', 'foogallery' ), esc_html( foogallery_plugin_name() ) ); ?></strong></p>
@@ -142,8 +142,8 @@ if ( ! class_exists( 'FooGallery_Admin_Menu' ) ) {
 				if ( $results === false ) {
 					echo esc_html__('There was a problem creating the demo galleries!', 'foogallery');
 				} else {
-					/* translators: %d: Value inserted at runtime. */
-					echo esc_html( sprintf( esc_html__('%d sample images imported, and %d demo galleries created!', 'foogallery'), absint( $results['attachments'] ), absint( $results['galleries'] ) ) );
+					/* translators: 1: Number of imported sample images, 2: Number of created demo galleries. */
+					echo esc_html( sprintf( esc_html__('%1$d sample images imported, and %2$d demo galleries created!', 'foogallery'), absint( $results['attachments'] ), absint( $results['galleries'] ) ) );
 				}
 			}
 			die();

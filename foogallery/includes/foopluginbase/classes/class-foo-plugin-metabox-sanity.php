@@ -58,6 +58,7 @@ if ( !class_exists( 'Foo_Plugin_Metabox_Sanity_v1' ) ) {
 		 */
 		function maintain_sanity() {
 
+			// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- FooGallery_Plugin initializes the framework with FOOGALLERY_SLUG; this hook is prefixed with that plugin slug at runtime.
 			$metabox_sanity_config = apply_filters( $this->plugin_slug . '_metabox_sanity', false );
 
 			// If there is no data, return.

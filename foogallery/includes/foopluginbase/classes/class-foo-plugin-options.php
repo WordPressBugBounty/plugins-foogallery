@@ -46,6 +46,7 @@ if ( !class_exists( 'Foo_Plugin_Options_v2_1' ) ) {
 			}
 
 			//get some defaults (if available)
+			// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- Foo_Plugin_Base::init() constructs this options object with FOOGALLERY_SLUG as option_name.
 			$default_options = apply_filters( $this->option_name . '_default_options', array() );
 
 			//merge!

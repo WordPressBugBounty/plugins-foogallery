@@ -47,7 +47,7 @@ if ( ! class_exists( 'FooGallery_Admin_Gallery_MetaBox_Settings_Helper' ) ) {
 		function __construct($gallery) {
 			$this->gallery = $gallery;
 			$this->hide_help = 'on' == foogallery_get_setting( 'hide_gallery_template_help' );
-			$this->hide_promo = 'on' == foogallery_get_setting( 'pro_promo_disabled' );
+			$this->hide_promo = ! foogallery_can_show_promotions( 'editor' );
 
 			$this->gallery_templates = foogallery_gallery_templates();
 
@@ -80,7 +80,7 @@ if ( ! class_exists( 'FooGallery_Admin_Gallery_MetaBox_Settings_Helper' ) ) {
 			    ?>
 				<div class="foogallery-vertical-tab <?php echo $tab_active; ?>"
 					 data-name="<?php echo $template['slug']; ?>-<?php echo $section_slug; ?>">
-					<span class="dashicons <?php echo $section['icon_class']; ?>"></span>
+					<?php echo foogallery_admin_icon( $section['icon_class'] ); ?>
 					<span class="foogallery-tab-text"><?php echo $section['name']; ?></span>
                     <?php
                     if ( isset( $section['subsections'] ) ) { ?>
@@ -207,7 +207,7 @@ if ( ! class_exists( 'FooGallery_Admin_Gallery_MetaBox_Settings_Helper' ) ) {
 							?>
 							<td colspan="2">
 								<div class="foogallery-help foogallery-warning">
-									<i class="dashicons dashicons-warning"></i>
+									<?php echo foogallery_admin_icon( 'dashicons-warning', 'i' ); ?>
 									<?php if ( array_key_exists( 'title', $field ) ) { ?>
 									<?php echo '<h4>' . $field['title'] . '</h4>'; ?>
 									<?php } ?>
@@ -220,20 +220,30 @@ if ( ! class_exists( 'FooGallery_Admin_Gallery_MetaBox_Settings_Helper' ) ) {
                         else if ( 'help' === $field_type ) { ?>
 							<td colspan="2">
 								<div class="foogallery-help">
-									<i class="dashicons dashicons-editor-help"></i>
+									<?php echo foogallery_admin_icon( 'dashicons-editor-help', 'i' ); ?>
 									<?php if ( array_key_exists( 'title', $field ) ) { ?>
 									<?php echo '<h4>' . $field['title'] . '</h4>'; ?>
 									<?php } ?>
 									<?php if ( array_key_exists( 'desc', $field ) ) { ?>
 									<p><?php echo $field['desc']; ?></p>
+									<?php } elseif ( is_callable( $field['desc_callback'] ?? null ) ) { ?>
+									<p><?php echo wp_kses_post( call_user_func( $field['desc_callback'] ) ); ?></p>
 									<?php } ?>
 								</div>
 							</td>
-						<?php } else if ( 'promo' === $field_type ) { ?>
+						<?php } else if ( 'promo' === $field_type ) {
+							$promo_id        = class_exists( 'FooGallery_Pro_Promotion' ) && isset( $field['id'] ) ? FooGallery_Pro_Promotion::normalize_promo_id( $field['id'] ) : '';
+							$promo_dismissed = '' !== $promo_id && FooGallery_Pro_Promotion::is_promo_dismissed( $promo_id );
+							?>
                             <td colspan="2">
-                                <div class="foogallery-promo">
-	                                <button class="foogallery-admin-promo-dismiss notice-dismiss"></button>
-	                                <?php echo '<strong>' . $field['title'] . '</strong><br /><br />'; ?>
+                                <div class="foogallery-promo<?php echo $promo_dismissed ? ' is-dismissed' : ''; ?>" data-promo-id="<?php echo esc_attr( $promo_id ); ?>">
+                                    <?php echo foogallery_admin_icon_overlay( 'dashicons-star-filled foogallery-native-promo' ); ?>
+	                                <?php if ( '' !== $promo_id ) { ?>
+	                                <button type="button" class="foogallery-admin-promo-dismiss notice-dismiss"><span class="screen-reader-text"><?php esc_html_e( 'Hide this PRO message', 'foogallery' ); ?></span></button>
+	                                <?php } ?>
+	                                <?php echo '<strong class="foogallery-promo-title">' . $field['title'] . '</strong>'; ?>
+	                                <button type="button" class="button-link foogallery-promo-toggle" aria-expanded="false"><?php esc_html_e( 'Show details', 'foogallery' ); ?></button>
+	                                <div class="foogallery-promo-body">
 									<?php
                                     echo $field['desc'];
 									if ( array_key_exists( 'cta_text', $field ) ) {
@@ -246,6 +256,7 @@ if ( ! class_exists( 'FooGallery_Admin_Gallery_MetaBox_Settings_Helper' ) ) {
 										}
 									}
 									?>
+	                                </div>
                                 </div>
                             </td>
 						<?php } else { 
@@ -258,22 +269,22 @@ if ( ! class_exists( 'FooGallery_Admin_Gallery_MetaBox_Settings_Helper' ) ) {
 							}
 							?>
 							<th>
-								<label class="foogallery-setting-label" data-setting="<?php echo esc_attr( $setting_helper ); ?>" data-desktop-for="<?php echo esc_attr( $for_attribute ); ?>"<?php if ( $is_mobile_friendly ) { ?> data-mobile-setting="<?php echo esc_attr( ! empty( $mobile_field['alias'] ) ? $mobile_field['alias'] : $mobile_field['id'] ); ?>" data-mobile-for="<?php echo esc_attr( $this->field_for_attribute( $template, $mobile_field ) ); ?>"<?php } ?><?php echo $for_html; ?>><?php esc_html_e( $field['title'] ); ?></label>
+								<label class="foogallery-setting-label" data-setting="<?php echo esc_attr( $setting_helper ); ?>" data-desktop-for="<?php echo esc_attr( $for_attribute ); ?>"<?php if ( $is_mobile_friendly ) { ?> data-mobile-setting="<?php echo esc_attr( ! empty( $mobile_field['alias'] ) ? $mobile_field['alias'] : $mobile_field['id'] ); ?>" data-mobile-for="<?php echo esc_attr( $this->field_for_attribute( $template, $mobile_field ) ); ?>"<?php } ?><?php echo $for_html; ?>><?php echo esc_html( $field['title'] ); ?></label>
 								<?php if ( $is_promo ) { ?>
-                                    <span data-balloon-length="large" data-balloon-pos="right" data-balloon="<?php echo esc_attr($field['promo']); ?>"><i class="dashicons dashicons-star-filled"></i></span>
+                                    <span data-balloon-length="large" data-balloon-pos="right" data-balloon="<?php echo esc_attr($field['promo']); ?>"><?php echo foogallery_admin_icon( 'dashicons-star-filled', 'i' ); ?></span>
 								<?php } ?>
 								<?php if ( !empty( $field['desc'] ) && $minimize_gallery_settings_help ) { ?>
-									<span class="foogallery-settings-help" data-balloon-length="large" data-balloon-pos="right" data-balloon="<?php echo esc_attr($field['desc']); ?>"><i class="dashicons dashicons-editor-help"></i></span>
+									<span class="foogallery-settings-help" data-balloon-length="large" data-balloon-pos="right" data-balloon="<?php echo esc_attr($field['desc']); ?>"><?php echo foogallery_admin_icon( 'dashicons-editor-help', 'i' ); ?></span>
 								<?php } ?>
 								<?php if ( $is_mobile_friendly ) { ?>
 									<div class="foogallery-setting-viewport-actions" role="group" aria-label="<?php /* translators: %s: Gallery setting label. */ echo esc_attr( sprintf( __( '%s responsive values', 'foogallery' ), $field['title'] ) ); ?>">
-										<button type="button" class="foogallery-setting-viewport-btn active" data-viewport="desktop" aria-label="<?php /* translators: %s: Gallery setting label. */ echo esc_attr( sprintf( __( 'Edit %s desktop and tablet value', 'foogallery' ), $field['title'] ) ); ?>" aria-controls="<?php echo esc_attr( $this->field_control_id( $template, $field, 'desktop' ) ); ?>" aria-pressed="true"><span class="dashicons dashicons-desktop" aria-hidden="true"></span></button>
-										<button type="button" class="foogallery-setting-viewport-btn" data-viewport="mobile" aria-label="<?php /* translators: %s: Gallery setting label. */ echo esc_attr( sprintf( __( 'Edit %s mobile value', 'foogallery' ), $field['title'] ) ); ?>" aria-controls="<?php echo esc_attr( $this->field_control_id( $template, $field, 'mobile' ) ); ?>" aria-pressed="false"><span class="dashicons dashicons-smartphone" aria-hidden="true"></span></button>
+										<button type="button" class="foogallery-setting-viewport-btn active" data-viewport="desktop" aria-label="<?php /* translators: %s: Gallery setting label. */ echo esc_attr( sprintf( __( 'Edit %s desktop and tablet value', 'foogallery' ), $field['title'] ) ); ?>" aria-controls="<?php echo esc_attr( $this->field_control_id( $template, $field, 'desktop' ) ); ?>" aria-pressed="true"><?php echo foogallery_admin_icon( 'dashicons-desktop' ); ?></button>
+										<button type="button" class="foogallery-setting-viewport-btn" data-viewport="mobile" aria-label="<?php /* translators: %s: Gallery setting label. */ echo esc_attr( sprintf( __( 'Edit %s mobile value', 'foogallery' ), $field['title'] ) ); ?>" aria-controls="<?php echo esc_attr( $this->field_control_id( $template, $field, 'mobile' ) ); ?>" aria-pressed="false"><?php echo foogallery_admin_icon( 'dashicons-smartphone' ); ?></button>
 									</div>
 								<?php } elseif ( $is_mobile_locked ) { ?>
 									<div class="foogallery-setting-viewport-actions" role="group" aria-label="<?php /* translators: %s: Gallery setting label. */ echo esc_attr( sprintf( __( '%s responsive availability', 'foogallery' ), $field['title'] ) ); ?>">
-										<button type="button" class="foogallery-setting-viewport-btn foogallery-setting-mobile-locked-desktop active" data-viewport="desktop" aria-label="<?php /* translators: %s: Gallery setting label. */ echo esc_attr( sprintf( __( 'Use %s desktop and tablet value', 'foogallery' ), $field['title'] ) ); ?>" aria-pressed="true"><span class="dashicons dashicons-desktop" aria-hidden="true"></span></button>
-										<button type="button" class="foogallery-setting-mobile-locked" data-viewport="mobile" data-foogallery-mobile-promo-label="<?php echo esc_attr( wp_strip_all_tags( $field['title'] ) ); ?>" aria-label="<?php /* translators: %s: Gallery setting label. */ echo esc_attr( sprintf( __( 'Give %s its own mobile value with PRO Starter', 'foogallery' ), $field['title'] ) ); ?>" aria-haspopup="dialog" aria-expanded="false" aria-pressed="false" data-foogallery-mobile-promo="true" title="<?php /* translators: %s: Gallery setting label. */ echo esc_attr( sprintf( __( 'Give %s its own mobile value with PRO Starter', 'foogallery' ), $field['title'] ) ); ?>"><span class="dashicons dashicons-smartphone" aria-hidden="true"></span><span class="dashicons dashicons-star-filled" aria-hidden="true"></span></button>
+										<button type="button" class="foogallery-setting-viewport-btn foogallery-setting-mobile-locked-desktop active" data-viewport="desktop" aria-label="<?php /* translators: %s: Gallery setting label. */ echo esc_attr( sprintf( __( 'Use %s desktop and tablet value', 'foogallery' ), $field['title'] ) ); ?>" aria-pressed="true"><?php echo foogallery_admin_icon( 'dashicons-desktop' ); ?></button>
+										<button type="button" class="foogallery-setting-mobile-locked" data-viewport="mobile" data-foogallery-mobile-promo-label="<?php echo esc_attr( wp_strip_all_tags( $field['title'] ) ); ?>" aria-label="<?php /* translators: %s: Gallery setting label. */ echo esc_attr( sprintf( __( 'Give %s its own mobile value with PRO Starter', 'foogallery' ), $field['title'] ) ); ?>" aria-haspopup="dialog" aria-expanded="false" aria-pressed="false" data-foogallery-mobile-promo="true" title="<?php /* translators: %s: Gallery setting label. */ echo esc_attr( sprintf( __( 'Give %s its own mobile value with PRO Starter', 'foogallery' ), $field['title'] ) ); ?>"><?php echo foogallery_admin_icon( 'dashicons-smartphone' ); ?><?php echo foogallery_admin_icon( 'dashicons-star-filled' ); ?></button>
 									</div>
 								<?php } ?>
 							</th>

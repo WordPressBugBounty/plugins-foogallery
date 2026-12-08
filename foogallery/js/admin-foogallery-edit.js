@@ -1269,8 +1269,14 @@ FooGallery.autoEnabled = false;
 		},
 
 		enterManage: function() {
-			this.changed(false);
-			this.pendingViewRefresh = true;
+			if (this.requestActive || this.pendingPopupData) {
+				this.changed(false);
+			} else {
+				// Changing views does not invalidate a completed preview.
+				this.cancel();
+				this.show();
+			}
+			this.pendingViewRefresh = this.pendingViewRefresh || this.dirty;
 		},
 
 		show: function() {
@@ -1841,7 +1847,8 @@ FooGallery.autoEnabled = false;
 				FOOGALLERY.previewState.enterManage();
 				return;
 			}
-			if (value === 'preview' && currentSelector !== nextSelector && FOOGALLERY.previewState.pendingViewRefresh) {
+			if (value === 'preview' && currentSelector !== nextSelector &&
+				(FOOGALLERY.previewState.pendingViewRefresh || !$.trim($('.foogallery_preview_container').html()))) {
 				FOOGALLERY.previewState.pendingViewRefresh = false;
 				if (!FOOGALLERY.previewState.revealingForRefresh) FOOGALLERY.previewState.refresh();
 				return;
@@ -2349,10 +2356,55 @@ FooGallery.autoEnabled = false;
 			});
 		}
 
-	    $('.foogallery-admin-promo-dismiss').on('click', function(e) {
-		    e.preventDefault();
-		    alert( 'If you want to turn off these promotional messages forever, goto FooGallery Settings -> Advanced, and set the "Disable PRO Promotions" setting. Thank you for using FooGallery :)')
-	    } );
+		// PRO promo boxes: the X collapses the box to one line for this user, and the choice is saved.
+		const promoStrings =
+			( FOOGALLERY.il8n && FOOGALLERY.il8n.promoDismiss ) || {};
+
+		const setPromoExpanded = function ( $promo, expanded ) {
+			const label = expanded
+				? promoStrings.hide || 'Hide details'
+				: promoStrings.show || 'Show details';
+			$promo
+				.toggleClass( 'is-expanded', expanded )
+				.find( '.foogallery-promo-toggle' )
+				.attr( 'aria-expanded', expanded ? 'true' : 'false' )
+				.text( label );
+		};
+
+		$( document ).on(
+			'click',
+			'.foogallery-admin-promo-dismiss',
+			function ( e ) {
+				e.preventDefault();
+				const $promo = $( this ).closest( '.foogallery-promo' );
+				const promoId = $promo.attr( 'data-promo-id' ) || '';
+				const $all = promoId
+					? $( '.foogallery-promo' ).filter( function () {
+							return (
+								$( this ).attr( 'data-promo-id' ) === promoId
+							);
+					  } )
+					: $promo;
+
+				$all.addClass( 'is-dismissed' );
+				setPromoExpanded( $all, false );
+				$promo.find( '.foogallery-promo-toggle' ).trigger( 'focus' );
+
+				if ( promoId && promoStrings.nonce && window.ajaxurl ) {
+					$.post( window.ajaxurl, {
+						action: promoStrings.action,
+						nonce: promoStrings.nonce,
+						promo: promoId,
+					} );
+				}
+			}
+		);
+
+		$( document ).on( 'click', '.foogallery-promo-toggle', function ( e ) {
+			e.preventDefault();
+			const $promo = $( this ).closest( '.foogallery-promo' );
+			setPromoExpanded( $promo, ! $promo.hasClass( 'is-expanded' ) );
+		} );
 
 		$('.foogallery-attachment-modal-toggle').on('click', function(e) {
 			e.preventDefault();
@@ -2663,11 +2715,6 @@ FooGallery.autoEnabled = false;
 				jQuery('#foogallery-image-edit-modal .edit-media-header button.right')
 					.attr('disabled', !json.next_slide)
 					.data('attachment', json.next_img_id);
-
-				if ( json.override_thumbnail ) {
-					jQuery('#foogallery-image-edit-modal .tab-panels .settings span.setting.override-thumbnail').addClass('is-override-thumbnail');
-					jQuery('#foogallery-image-edit-modal .tab-panels .settings span.setting.override-thumbnail-preview').addClass('is-override-thumbnail');
-				}
 
 				jQuery('#foogallery-image-edit-modal .media-modal-content .edit-attachment-frame .media-frame-content .attachment-details').html(json.html);
 

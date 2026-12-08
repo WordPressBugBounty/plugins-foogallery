@@ -12,6 +12,12 @@ class FooGallery_Usage_State {
 	const SCAN   = 'foogallery_usage_scan';
 	const LOCK   = 'foogallery_usage_lease';
 
+	/** State and due time for the next admin check of reporting jobs. */
+	const JOB_REPAIR = 'foogallery_usage_next_job_repair';
+
+	/** Original name retained for existing callers. */
+	const UNCONSENTED_JOB_REPAIR = self::JOB_REPAIR;
+
 	/**
 	 * Return the normalized state defaults.
 	 *
@@ -210,8 +216,10 @@ class FooGallery_Usage_State {
 	 * Cancel collection and delivery, while preserving an authenticated deletion retry.
 	 *
 	 * @param bool $preserve_next_collection Whether to retain the weekly deadline while cancelling jobs.
+	 * @return array|WP_Error Updated state or a failed state mutation.
 	 */
 	public static function clear_reporting_jobs( $preserve_next_collection = false ) {
+		delete_option( self::JOB_REPAIR );
 		FooGallery_Jobs::cancel( 'foogallery_usage_weekly_action' );
 		FooGallery_Jobs::cancel( 'foogallery_usage_collect_action' );
 		FooGallery_Jobs::cancel( 'foogallery_usage_send_action' );
@@ -221,7 +229,7 @@ class FooGallery_Usage_State {
 			FooGallery_Jobs::cancel( 'foogallery_media_audit_step', 'foogallery-media-audit' );
 			delete_option( 'foogallery_media_audit_job' );
 		}
-		self::mutate(
+		return self::mutate(
 			function ( $state ) use ( $preserve_next_collection ) {
 				$state['outbox'] = null;
 				$state['collection_token'] = '';
